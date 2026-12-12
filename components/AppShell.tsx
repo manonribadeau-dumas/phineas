@@ -41,7 +41,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen pb-24 md:pb-0">
       <header className="sticky top-0 z-30 bg-cream/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4 md:px-10">
-          <Link href="/home">
+          {/* The logo goes back to the main site, like everywhere else. */}
+          <Link href="/" title="Back to the Phineas website">
             <Logo />
           </Link>
           <nav className="hidden items-center gap-1 rounded-full border border-ink/[0.08] p-1 md:flex">
@@ -57,9 +58,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <Link href="/profile" className={`rounded-full ${active("/profile") ? "ring-2 ring-garnet ring-offset-2 ring-offset-cream" : ""}`}>
-            <Avatar />
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link href="/" className="hidden items-center gap-1.5 text-[13px] text-ink/50 hover:text-ink md:flex">
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4l-6 6 6 6" />
+              </svg>
+              Phineas website
+            </Link>
+            <Link href="/profile" className={`rounded-full ${active("/profile") ? "ring-2 ring-garnet ring-offset-2 ring-offset-cream" : ""}`}>
+              <Avatar />
+            </Link>
+          </div>
         </div>
       </header>
 

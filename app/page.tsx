@@ -41,7 +41,7 @@ export default function Landing() {
             Privacy
           </a>
           <Link href={resume ? (onboarded ? "/home" : "/space") : "/auth"} className="text-ink hover:text-garnet">
-            {resume ? "My space" : "Sign in"}
+            {resume ? (onboarded ? "My app" : "My space") : "Sign in"}
           </Link>
         </div>
       </nav>
