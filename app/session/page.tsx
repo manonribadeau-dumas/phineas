@@ -172,7 +172,7 @@ export default function Session() {
               );
             })}
           </ol>
-          <p className="mt-8 text-[12px] leading-relaxed text-cream/35">Demo: Stroop, digit span and reaction time are playable. The others are compressed to {agent.demoTestSeconds} seconds.</p>
+          <p className="mt-8 text-[12px] leading-relaxed text-cream/35">Demo: word list, Stroop, digit span and reaction time are playable. The others are compressed to {agent.demoTestSeconds} seconds.</p>
         </aside>
       </div>
     </main>

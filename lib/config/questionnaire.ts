@@ -113,7 +113,7 @@ export const questions: Question[] = [
     type: "multi",
     title: "Any personal medical history?",
     subtitle: "Select all that apply.",
-    options: o("Neurological", "Psychiatric", "Cardiological", "Pulmonary", "None"),
+    options: o("Neurological", "Psychiatric", "Cardiological", "Pulmonary", "Other", "None"),
   },
   {
     id: "history_personal_details",
