@@ -18,6 +18,7 @@ export default function Landing() {
   const goal = useStore((s) => s.goal);
   const setGoal = useStore((s) => s.setGoal);
   const onboarded = useTrack((t) => t.onboarded);
+  const user = useStore((s) => s.user);
   const resume = resumeTarget({ ...useStore(), onboarded });
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -40,7 +41,7 @@ export default function Landing() {
           <a href="#trust" className="hidden hover:text-ink md:inline">
             Privacy
           </a>
-          <Link href={resume ? resume.href : "/auth"} className="text-ink hover:text-garnet">
+          <Link href={user && resume ? resume.href : "/auth"} className="text-ink hover:text-garnet">
             Sign in
           </Link>
         </div>
