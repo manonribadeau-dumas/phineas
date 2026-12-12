@@ -27,7 +27,7 @@ export function ReactionTest({ onDone }: { onDone: OnDone }) {
     timer.current = setTimeout(() => {
       t0.current = now();
       setPhase("go");
-    }, 1200 + Math.random() * 1800);
+    }, 800 + Math.random() * 1200);
   };
   const click = () => {
     if (phase === "idle" || phase === "early") return start();
