@@ -1,5 +1,8 @@
 // Questionnaire content. Edit freely: order here = order on screen.
-// Types: "single" (one choice), "multi" (several), "scale" (1-5), "text" (free text).
+// Types: "single" (one choice), "multi" (several), "scale" (1-5, or 1-max), "text" (free text).
+// Content: Adrien's questionnaire (« 1er questionnaire en ligne », 12/12/2026). `showIf` hides a question until it applies.
+
+import type { Answers } from "../types";
 
 export type QuestionType = "single" | "multi" | "scale" | "text";
 
@@ -15,234 +18,216 @@ export interface Question {
   title: string;
   subtitle?: string;
   options?: Option[];
-  scale?: { minLabel: string; maxLabel: string };
+  scale?: { minLabel: string; maxLabel: string; max?: number };
   placeholder?: string;
   optional?: boolean;
+  showIf?: (a: Answers) => boolean;
 }
 
 export const blocks = {
-  work: "Your work",
-  sleep: "Sleep",
-  stress: "Stress",
-  lifestyle: "Lifestyle",
-  screens: "Screens",
-  cognition: "Day to day",
-  goals: "Your goals",
-  wearables: "Devices",
-  health: "Health check",
+  identity: "About you",
+  history: "Medical history",
+  health: "Mood",
+  safety: "Safety",
+  goal: "Your goal",
+  quick: "Quick check-in",
 } as const;
 
 export type BlockId = keyof typeof blocks;
 
+// Shown at the top of each page (one page = one block).
+export const blockIntros: Record<BlockId, { title: string; text?: string }> = {
+  identity: { title: "A few more details.", text: "They help us build your ideal path." },
+  history: { title: "Your medical history.", text: "It helps us rule out other causes and adapt your tests." },
+  health: {
+    title: "How have you been feeling?",
+    text: "Over the last 2 weeks, how often have you been bothered by the following? (PHQ-9)",
+  },
+  safety: {
+    title: "A few sensitive questions.",
+    text: "They are standard (C-SSRS, past month) and help us make sure this programme is right for you. Your answers stay private.",
+  },
+  goal: { title: "What brings you here?" },
+  quick: { title: "Right now.", text: "A quick check-in, so we can read your results in context." },
+};
+
 const o = (...labels: string[]): Option[] =>
   labels.map((label) => ({ value: label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), label }));
 
+const yes = (a: Answers, id: string) => a[id] === "yes";
+const hasDifficulty = (a: Answers) => a.goal_type === "i_have_a_difficulty_i_want_to_understand";
+
+// PHQ-9 (Patient Health Questionnaire-9). Scored 0-3 per item, total 0-27.
+export const phq9Options = o("Not at all", "Several days", "More than half the days", "Nearly every day");
+const phq9Items = [
+  "Little interest or pleasure in doing things",
+  "Feeling down, depressed or hopeless",
+  "Trouble falling or staying asleep, or sleeping too much",
+  "Feeling tired or having little energy",
+  "Poor appetite or overeating",
+  "Feeling bad about yourself, or that you are a failure or have let yourself or your family down",
+  "Trouble concentrating on things, such as reading the newspaper or watching television",
+  "Moving or speaking so slowly that other people could have noticed, or the opposite: being so fidgety or restless that you have been moving around a lot more than usual",
+  "Thoughts that you would be better off dead, or of hurting yourself in some way",
+];
+export const phq9Ids = phq9Items.map((_, i) => `phq9_${i + 1}`);
+
+const phq9: Question[] = phq9Items.map((title, i) => ({
+  id: phq9Ids[i],
+  block: "health",
+  type: "single",
+  title,
+  options: phq9Options,
+}));
+
+// C-SSRS screener (Columbia Suicide Severity Rating Scale). Past month.
+// Questions 3 to 5 only if YES to question 2.
+const yn = o("Yes", "No");
+const cssrs: Question[] = [
+  { id: "cssrs_1", title: "In the past month, have you wished you were dead, or wished you could go to sleep and not wake up?" },
+  { id: "cssrs_2", title: "In the past month, have you actually had any thoughts of killing yourself?" },
+  { id: "cssrs_3", title: "Have you been thinking about how you might do this?", showIf: (a: Answers) => yes(a, "cssrs_2") },
+  { id: "cssrs_4", title: "Have you had these thoughts and had some intention of acting on them?", showIf: (a: Answers) => yes(a, "cssrs_2") },
+  {
+    id: "cssrs_5",
+    title: "Have you started to work out, or worked out, the details of how to do it? Do you intend to carry out this plan?",
+    showIf: (a: Answers) => yes(a, "cssrs_2"),
+  },
+  { id: "cssrs_6", title: "Have you ever done anything, started to do anything, or prepared to do anything to end your life?" },
+  { id: "cssrs_6b", title: "Was it within the past 3 months?", showIf: (a: Answers) => yes(a, "cssrs_6") },
+].map((q) => ({
+  ...q,
+  block: "safety" as const,
+  type: "single" as const,
+  options: yn,
+}));
+
 export const questions: Question[] = [
-  // Work
+  // 1. Identity and medical history
+  { id: "last_name", block: "identity", type: "text", title: "What is your last name?", placeholder: "Martin" },
+  { id: "first_name", block: "identity", type: "text", title: "And your first name?", placeholder: "Thomas" },
+  { id: "age", block: "identity", type: "text", title: "How old are you?", placeholder: "46" },
   {
-    id: "role",
-    block: "work",
-    type: "single",
-    title: "What best describes your role?",
-    options: o("Founder or CEO", "C-level executive", "Director", "Senior manager", "Other"),
-  },
-  {
-    id: "hours",
-    block: "work",
-    type: "single",
-    title: "How many hours do you work in a typical week?",
-    options: o("Under 40", "40 to 50", "50 to 60", "More than 60"),
-  },
-  {
-    id: "meetings",
-    block: "work",
-    type: "single",
-    title: "How many meetings on an average day?",
-    options: o("0 to 2", "3 to 5", "6 to 8", "9 or more"),
-  },
-  {
-    id: "travel",
-    block: "work",
-    type: "single",
-    title: "How often do you travel for work?",
-    options: o("Rarely", "Once a month", "Every week", "I live on planes"),
-  },
-  // Sleep
-  {
-    id: "sleep_hours",
-    block: "sleep",
-    type: "single",
-    title: "How long do you usually sleep?",
-    options: o("Less than 5 h", "5 to 6 h", "6 to 7 h", "7 to 8 h", "More than 8 h"),
-  },
-  {
-    id: "sleep_quality",
-    block: "sleep",
-    type: "scale",
-    title: "How rested do you feel when you wake up?",
-    scale: { minLabel: "Exhausted", maxLabel: "Fully rested" },
-  },
-  // Stress
-  {
-    id: "stress_level",
-    block: "stress",
-    type: "scale",
-    title: "Over the last month, how stressed have you felt?",
-    scale: { minLabel: "Calm", maxLabel: "Overwhelmed" },
-  },
-  {
-    id: "stress_sources",
-    block: "stress",
+    id: "history_personal",
+    block: "history",
     type: "multi",
-    title: "Where does most of that pressure come from?",
+    title: "Any personal medical history?",
     subtitle: "Select all that apply.",
-    options: o("Deadlines", "Managing people", "Big decisions", "Travel", "Personal life", "Finances", "Not much, honestly"),
-  },
-  // Lifestyle
-  {
-    id: "caffeine",
-    block: "lifestyle",
-    type: "single",
-    title: "Cups of coffee or tea per day?",
-    options: o("None", "1 to 2", "3 to 4", "5 or more"),
+    options: o("Neurological", "Psychiatric", "Cardiological", "Pulmonary", "None"),
   },
   {
-    id: "alcohol",
-    block: "lifestyle",
-    type: "single",
-    title: "Drinks of alcohol per week?",
-    options: o("None", "1 to 3", "4 to 7", "8 or more"),
+    id: "history_personal_details",
+    block: "history",
+    type: "text",
+    title: "Tell us a bit more.",
+    subtitle: "What, and when. A few words are enough.",
+    placeholder: "e.g. migraines since 2015",
+    optional: true,
+    showIf: (a) => Array.isArray(a.history_personal) && a.history_personal.some((v) => v !== "none"),
   },
   {
-    id: "sport",
-    block: "lifestyle",
-    type: "single",
-    title: "How often do you exercise?",
-    options: o("Rarely", "Once a week", "2 to 3 times a week", "4 times or more"),
-  },
-  {
-    id: "sport_types",
-    block: "lifestyle",
+    id: "history_family",
+    block: "history",
     type: "multi",
-    title: "What kind of exercise?",
+    title: "Any medical history in your close family?",
+    subtitle: "Parents, brothers and sisters.",
+    options: o("Alzheimer's disease or other dementia", "Stroke", "Parkinson's disease", "Psychiatric conditions", "Heart disease", "None"),
+  },
+  {
+    id: "treatments",
+    block: "history",
+    type: "text",
+    title: "Are you currently taking any treatment?",
+    placeholder: "Name and dose, or « none »",
+  },
+  // Ruling out other causes: PHQ-9 and C-SSRS (see redflags.ts)
+  ...phq9,
+  ...cssrs,
+  // 2. Goal
+  {
+    id: "goal_type",
+    block: "goal",
+    type: "single",
+    title: "What brings you to Phineas?",
+    options: o("Peak performance: I feel fine and want to optimise", "I have a difficulty I want to understand"),
+  },
+  {
+    id: "diff_domain",
+    block: "goal",
+    type: "multi",
+    title: "In which area?",
     subtitle: "Select all that apply.",
-    options: o("Running", "Cycling", "Strength", "Yoga or pilates", "Racket sports", "Swimming", "Walking"),
-    optional: true,
+    options: o("Attention", "Memory", "Slowness", "Organisation"),
+    showIf: hasDifficulty,
   },
-  // Screens
   {
-    id: "screen_hours",
-    block: "screens",
+    id: "diff_since",
+    block: "goal",
     type: "single",
-    title: "Hours in front of a screen per day, all included?",
-    options: o("Under 6", "6 to 9", "10 to 12", "More than 12"),
+    title: "Since when?",
+    options: o("Less than 3 months", "3 to 12 months", "More than a year"),
+    showIf: hasDifficulty,
   },
+  { id: "diff_onset", block: "goal", type: "single", title: "Did it start suddenly or gradually?", options: o("Suddenly", "Gradually"), showIf: hasDifficulty },
+  { id: "diff_course", block: "goal", type: "single", title: "Is it stable, or getting worse?", options: o("Stable", "Getting worse"), showIf: hasDifficulty },
   {
-    id: "phone_bed",
-    block: "screens",
+    id: "diff_noticed",
+    block: "goal",
     type: "single",
-    title: "Do you check your phone in bed?",
-    options: o("Never", "Sometimes", "Most nights", "Every night, last thing"),
-  },
-  // Day-to-day cognition
-  {
-    id: "focus",
-    block: "cognition",
-    type: "scale",
-    title: "How easily do you stay focused on a demanding task?",
-    scale: { minLabel: "Very hard", maxLabel: "Effortlessly" },
-  },
-  {
-    id: "memory",
-    block: "cognition",
-    type: "scale",
-    title: "How well do you remember names, numbers and what was said in meetings?",
-    scale: { minLabel: "Poorly", maxLabel: "Very well" },
-  },
-  {
-    id: "flexibility",
-    block: "cognition",
-    type: "scale",
-    title: "How easily do you switch from one topic to another?",
-    scale: { minLabel: "With difficulty", maxLabel: "Seamlessly" },
-  },
-  {
-    id: "energy_dip",
-    block: "cognition",
-    type: "single",
-    title: "When does your mental energy drop?",
-    options: o("Mid-morning", "Right after lunch", "Late afternoon", "Evening", "It stays steady"),
-  },
-  {
-    id: "moment",
-    block: "cognition",
-    type: "text",
-    title: "Describe a recent moment where your mind didn't keep up.",
-    placeholder: "e.g. I walked out of a board meeting and couldn't recall the third point…",
-    optional: true,
-  },
-  // Goals
-  {
-    id: "goals",
-    block: "goals",
-    type: "multi",
-    title: "What would you like to improve?",
-    subtitle: "Pick up to three.",
-    options: o("Focus", "Memory", "Decision-making", "Stress resilience", "Energy", "Long-term brain health"),
-  },
-  {
-    id: "success",
-    block: "goals",
-    type: "text",
-    title: "In six months, what would tell you this worked?",
-    placeholder: "e.g. I get through a full afternoon of deep work without a crash.",
-    optional: true,
-  },
-  // Wearables
-  {
-    id: "wearables",
-    block: "wearables",
-    type: "multi",
-    title: "Which devices do you already own?",
-    subtitle: "We can use their data later, only if you allow it.",
-    options: o("Apple Watch", "Oura ring", "Whoop", "Garmin", "Fitbit", "None"),
-  },
-  // Medical screening (see redflags.ts)
-  {
-    id: "hc_headaches",
-    block: "health",
-    type: "single",
-    title: "Have you had unusual headaches recently?",
-    subtitle: "A few last questions to make sure this programme is right for you.",
-    options: o("No", "Occasionally, as usual for me", "Yes, new or getting worse"),
-  },
-  {
-    id: "hc_memory_gaps",
-    block: "health",
-    type: "single",
-    title: "Have you had marked memory lapses, like forgetting whole conversations or getting lost on a familiar route?",
-    options: o("No", "Once or twice", "Yes, several times"),
-  },
-  {
-    id: "hc_behaviour",
-    block: "health",
-    type: "single",
-    title: "Have people close to you noticed a recent change in your behaviour or personality?",
-    options: o("No", "Not sure", "Yes"),
-  },
-  {
-    id: "hc_head_injury",
-    block: "health",
-    type: "single",
-    title: "Any head injury or loss of consciousness in the past 12 months?",
+    title: "Have people around you noticed it?",
     options: o("No", "Yes"),
+    showIf: hasDifficulty,
   },
   {
-    id: "hc_other",
-    block: "health",
+    id: "diff_work",
+    block: "goal",
+    type: "single",
+    title: "Does it affect your work?",
+    options: o("Not really", "Somewhat", "Yes, clearly"),
+    showIf: hasDifficulty,
+  },
+  // 3. Quick check-in
+  {
+    id: "mood",
+    block: "quick",
+    type: "scale",
+    title: "How is your mood right now?",
+    scale: { minLabel: "Happy", maxLabel: "Sad or depressed", max: 7 },
+  },
+  {
+    id: "anxiety",
+    block: "quick",
+    type: "scale",
+    title: "And your anxiety level?",
+    scale: { minLabel: "Relaxed", maxLabel: "Anxious", max: 7 },
+  },
+  {
+    id: "food",
+    block: "quick",
     type: "multi",
-    title: "Have you recently experienced any of the following?",
-    subtitle: "Select all that apply.",
-    options: o("Numbness or weakness on one side", "Trouble finding words", "Sudden vision changes", "None of these"),
+    title: "In the last 4 hours, have you had any of these?",
+    subtitle: "Select all that apply. It helps us read your results in context.",
+    options: o("Red meat", "Cheese", "Fries", "Cold cuts", "Sweets (cakes, chocolate, sodas)", "Caffeine", "None of these"),
   },
 ];
+
+/** Questions that apply given the answers so far (conditional ones hidden). */
+export function visibleQuestions(a: Answers): Question[] {
+  return questions.filter((q) => !q.showIf || q.showIf(a));
+}
+
+/** PHQ-9 total, 0-27 (unanswered items count 0). */
+export function phq9Score(a: Answers): number {
+  return phq9Ids.reduce((sum, id) => {
+    const i = phq9Options.findIndex((opt) => opt.value === a[id]);
+    return sum + Math.max(0, i);
+  }, 0);
+}
+
+/** Pages of the questionnaire: one per block that has at least one visible question. */
+export function questionPages(a: Answers): { block: BlockId; questions: Question[] }[] {
+  const visible = visibleQuestions(a);
+  return (Object.keys(blocks) as BlockId[])
+    .map((block) => ({ block, questions: visible.filter((q) => q.block === block) }))
+    .filter((pg) => pg.questions.length > 0);
+}

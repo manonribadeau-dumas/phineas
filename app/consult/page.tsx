@@ -5,7 +5,7 @@ import { useState } from "react";
 import FlowHeader from "@/components/FlowHeader";
 import { Arrow, Button, ButtonLink, Check, Eyebrow } from "@/components/ui";
 import { detectRedFlags } from "@/lib/config/redflags";
-import { questions } from "@/lib/config/questionnaire";
+import { questionPages } from "@/lib/config/questionnaire";
 import { useStore } from "@/lib/store";
 
 // Calm referral screen, shown when a medical signal is detected (or forced in the demo panel).
@@ -15,7 +15,8 @@ export default function Consult() {
   const setQIndex = useStore((s) => s.setQIndex);
   const flags = detectRedFlags(answers);
   const [sent, setSent] = useState(false);
-  const firstHealthQ = questions.findIndex((q) => q.block === "health");
+  const firstHealthQ = questionPages(answers).findIndex((pg) => pg.block === "health");
+  const crisis = flags.some((f) => f.crisis);
 
   return (
     <main className="min-h-screen">
@@ -29,6 +30,15 @@ export default function Consult() {
           Some of your answers are worth discussing with a doctor. This doesn’t mean something is wrong. It means a short conversation with
           someone qualified is the right first step, before any cognitive testing.
         </p>
+
+        {crisis && (
+          <div className="mt-10 rounded-[22px] bg-garnet p-7 text-cream">
+            <p className="font-display text-[24px]">You don’t have to go through this alone.</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-cream/85">
+              If you are having thoughts of ending your life, call 3114 (France, free, 24/7), or your local emergency number. Someone will listen.
+            </p>
+          </div>
+        )}
 
         <div className="mt-12 rounded-[22px] border border-ink/[0.09] p-7">
           <p className="text-[13px] uppercase tracking-[0.16em] text-ink/40">What we noticed</p>
