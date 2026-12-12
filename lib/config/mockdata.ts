@@ -4,7 +4,7 @@ import type { Answers } from "../types";
 
 export const brand = {
   name: "Phineas",
-  baseline: "Une tête bien faite, bien entretenue.",
+  baseline: "Know your brain, and make the most of it.",
 };
 
 export const landing = {
