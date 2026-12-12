@@ -6,11 +6,20 @@ import Logo, { LogoMark } from "@/components/Logo";
 import { Arrow, ButtonLink, Check, Eyebrow } from "@/components/ui";
 import { addOns, allTests, formatMinutes, totalMinutes } from "@/lib/config/battery";
 import { buildInsights } from "@/lib/config/persona";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useStore } from "@/lib/store";
+import { useTrack } from "@/lib/trackStore";
 
 // Personal space: where the person lands after the session, and when they come back.
 export default function Space() {
   const { user, goal, answers, selectedTests, addOns: chosen, slot, sessionDone, resultsReady } = useStore();
+  // Members have one home: the app.
+  const router = useRouter();
+  const member = useTrack((t) => t.member);
+  useEffect(() => {
+    if (member) router.replace("/home");
+  }, [member, router]);
   const tests = allTests.filter((t) => selectedTests.includes(t.id));
   const insights = buildInsights(answers);
 

@@ -17,6 +17,8 @@ interface TrackState {
   challenges: string[]; // accepted challenge ids
   points: number;
   shareResearch: boolean;
+  firstCheckup: string | null; // date the first report was delivered
+  retest: "planning" | "booked" | "analysis" | null;
 
   join: () => void;
   finishOnboarding: () => void;
@@ -27,6 +29,7 @@ interface TrackState {
   recordGame: (date: string, id: string, score: number, higherIsBetter: boolean) => void;
   toggleChallenge: (id: string) => void;
   setShareResearch: (b: boolean) => void;
+  setRetest: (r: TrackState["retest"]) => void;
   resetTrack: () => void;
 }
 
@@ -42,13 +45,19 @@ const initial = {
   challenges: [],
   points: 230,
   shareResearch: false,
+  firstCheckup: null as string | null,
+  retest: null as TrackState["retest"],
 };
 
 export const useTrack = create<TrackState>()(
   persist(
     (set) => ({
       ...initial,
-      join: () => set({ member: true }),
+      join: () =>
+        set((s) => ({
+          member: true,
+          firstCheckup: s.firstCheckup ?? new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+        })),
       finishOnboarding: () => set({ onboarded: true }),
       toggleConnect: (id, opts) =>
         set((s) => {
@@ -82,6 +91,7 @@ export const useTrack = create<TrackState>()(
       toggleChallenge: (id) =>
         set((s) => ({ challenges: s.challenges.includes(id) ? s.challenges.filter((c) => c !== id) : [...s.challenges, id] })),
       setShareResearch: (shareResearch) => set({ shareResearch }),
+      setRetest: (retest) => set({ retest }),
       resetTrack: () => set({ ...initial }),
     }),
     { name: "phineas-track" },

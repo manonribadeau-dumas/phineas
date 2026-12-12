@@ -58,7 +58,7 @@ export default function Results() {
             <a href="#profile" className="hover:text-ink">Profile</a>
             <a href="#details" className="hover:text-ink">Details</a>
             <a href="#daily" className="hover:text-ink">Daily</a>
-            <Link href="/space" className="text-ink">My space</Link>
+            <Link href={member ? "/home" : "/space"} className="text-ink">{member ? "My app" : "My space"}</Link>
           </div>
         </div>
       </nav>

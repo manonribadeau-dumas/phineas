@@ -18,6 +18,7 @@ import {
 } from "@/lib/config/battery";
 import { buildInsights } from "@/lib/config/persona";
 import { useStore } from "@/lib/store";
+import { useTrack } from "@/lib/trackStore";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -33,7 +34,10 @@ export default function Battery() {
 
   const insights = buildInsights(answers);
   const minutes = totalMinutes(selectedTests, chosen);
-  const price = totalPrice(chosen);
+  // A member's 6-month re-test is included: only the optional devices are paid.
+  const { member, retest } = useTrack();
+  const included = member && Boolean(retest);
+  const price = included ? totalPrice(chosen) - basePrice : totalPrice(chosen);
   const ok = minutes >= minTotalMinutes && minutes <= maxTotalMinutes;
   const barPct = Math.min(100, (minutes / maxTotalMinutes) * 100);
 
@@ -43,7 +47,7 @@ export default function Battery() {
 
       {/* What we understood */}
       <section className="mx-auto max-w-6xl px-6 pb-20 pt-36 md:px-10">
-        <Eyebrow>What we understood</Eyebrow>
+        <Eyebrow>{included ? "Your 6-month re-test" : "What we understood"}</Eyebrow>
         <h1 className="mt-5 max-w-4xl font-display text-[44px] leading-[1.06] tracking-[-0.01em] md:text-[64px]">
           You carry a heavy load, and you want to stay sharp under it.
         </h1>
@@ -180,7 +184,7 @@ export default function Battery() {
             <dl className="mt-7 space-y-3 text-[14px]">
               <div className="flex justify-between">
                 <dt className="text-cream/55">{selectedTests.length} tests + welcome</dt>
-                <dd>€{basePrice}</dd>
+                <dd>{included ? "Included" : `€${basePrice}`}</dd>
               </div>
               {addOns
                 .filter((a) => chosen.includes(a.id))
@@ -194,7 +198,7 @@ export default function Battery() {
             <div className="mt-6 flex items-baseline justify-between border-t border-cream/15 pt-5">
               <span className="text-[14px] text-cream/55">Total</span>
               <motion.span key={price} initial={{ y: -4, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }} className="font-display text-[34px]">
-                €{price}
+                {included && price === 0 ? "Included" : `€${price}`}
               </motion.span>
             </div>
 

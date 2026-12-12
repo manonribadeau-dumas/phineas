@@ -10,6 +10,7 @@ import { Arrow, Button, Eyebrow } from "@/components/ui";
 import { abilities } from "@/lib/config/battery";
 import { profile, profileHeadline, strengths, watchPoints } from "@/lib/config/results";
 import { integrations, levelFor } from "@/lib/config/tracking";
+import { brand } from "@/lib/config/mockdata";
 import { useStore } from "@/lib/store";
 import { useTrack } from "@/lib/trackStore";
 
@@ -27,6 +28,16 @@ export default function Profile() {
   const t = useTrack();
   const [confirm, setConfirm] = useState(false);
   const lvl = levelFor(t.points);
+  const nextDue = new Date();
+  nextDue.setMonth(nextDue.getMonth() + 6);
+
+  // Re-test: same journey as the first check-up (battery, slot, session), then back here.
+  const bookRetest = () => {
+    t.setRetest("planning");
+    s.setSlot(null);
+    s.setSessionDone(false);
+    router.push("/battery");
+  };
 
   const exportData = () => {
     const data = {
@@ -94,6 +105,56 @@ export default function Profile() {
         </div>
       </section>
 
+      {/* Check-ups history */}
+      <section className="mt-14">
+        <Eyebrow>My check-ups</Eyebrow>
+        <div className="mt-5 overflow-hidden rounded-[24px] border border-ink/[0.09]">
+          <div className="flex flex-wrap items-center gap-5 px-6 py-5">
+            <span className="font-display text-[22px] text-ink/35">01</span>
+            <div className="flex-1">
+              <p className="text-[16px] font-medium">Initial check-up</p>
+              <p className="mt-0.5 text-[13px] text-ink/50">{t.firstCheckup ?? "Delivered"} · {profileHeadline}</p>
+            </div>
+            <Link href="/results" className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-5 text-[13px] font-medium hover:border-ink">
+              See report <Arrow />
+            </Link>
+          </div>
+          {t.retest && t.retest !== "planning" ? (
+            <div className="flex flex-wrap items-center gap-5 border-t border-ink/[0.07] px-6 py-5">
+              <span className="font-display text-[22px] text-ink/35">02</span>
+              <div className="flex-1">
+                <p className="text-[16px] font-medium">6-month re-test</p>
+                <p className="mt-0.5 text-[13px] text-ink/50">
+                  {t.retest === "booked"
+                    ? `Booked · ${s.slot ? `${s.slot.day} ${s.slot.date}, ${s.slot.time}` : "date to confirm"}`
+                    : "Done · your updated profile arrives within 48 hours"}
+                </p>
+              </div>
+              {t.retest === "booked" ? (
+                <Button onClick={() => router.push("/session")} className="h-10 text-[13px]">
+                  Join session <Arrow />
+                </Button>
+              ) : (
+                <span className="rounded-full bg-ink px-4 py-2 text-[12px] text-cream">In analysis</span>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-5 border-t border-ink/[0.07] bg-ink px-6 py-6 text-cream">
+              <span className="font-display text-[22px] text-cream/35">02</span>
+              <div className="flex-1">
+                <p className="text-[16px] font-medium">Next check-up, included</p>
+                <p className="mt-0.5 text-[13px] text-cream/55">
+                  Recommended from {nextDue.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}. See how your profile has moved.
+                </p>
+              </div>
+              <Button onClick={bookRetest} className="h-10 text-[13px]">
+                Book my next check-up <Arrow />
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Connected services */}
       <section className="mt-14">
         <Eyebrow>Connected services</Eyebrow>
@@ -145,6 +206,15 @@ export default function Profile() {
         </div>
         <p className="mt-4 text-[12px] text-ink/40">Encrypted at rest and in transit. Phineas is not a medical device.</p>
       </section>
+
+      {/* Way back to the public site */}
+      <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-ink/[0.08] pt-6 text-[13px] text-ink/45">
+        <span>{brand.baseline}</span>
+        <span className="flex gap-6">
+          <Link href="/" className="hover:text-ink">About Phineas</Link>
+          <Link href="/#trust" className="hover:text-ink">Privacy</Link>
+        </span>
+      </footer>
     </AppShell>
   );
 }
