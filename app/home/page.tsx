@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import AppShell, { displayName } from "@/components/AppShell";
-import { FlameIcon, actionIcons } from "@/components/Icons";
+import { FlameIcon, JournalIcon, TrainIcon, actionIcons } from "@/components/Icons";
 import { LogoMark } from "@/components/Logo";
 import { Arrow, Check, Eyebrow } from "@/components/ui";
 import { abilities } from "@/lib/config/battery";
@@ -37,26 +37,13 @@ export default function Home() {
 
   return (
     <AppShell>
-      {/* Journal nudge */}
-      <Link href="/journal" className="group inline-flex items-center gap-2 text-[14px] text-ink/45 hover:text-ink">
-        {journalDone ? (
-          <>
-            <Check /> Journal filled in today
-          </>
-        ) : (
-          <>
-            Did you fill in your journal today? <Arrow className="transition-transform group-hover:translate-x-1" />
-          </>
-        )}
-      </Link>
-
       {/* Today, at a glance */}
-      <section className="relative mt-5 overflow-hidden rounded-[32px] bg-[radial-gradient(120%_90%_at_50%_0%,rgba(155,27,48,0.16),rgba(155,27,48,0.04)_55%,transparent_80%)] px-6 pb-9 pt-8 text-center">
-        <p className="text-[15px] text-ink/55">
+      <section className="pb-4 pt-2 text-center">
+        <h1 className="font-display text-[34px] leading-tight md:text-[44px]">
           {greeting()}, {displayName(email)}
-        </p>
+        </h1>
 
-        <div className="relative mx-auto mt-7 h-[168px] w-[168px]">
+        <div className="relative mx-auto mt-12 h-[168px] w-[168px]">
           {/* Speech bubble */}
           <AnimatePresence mode="wait">
             <motion.span
@@ -111,8 +98,22 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Today's challenges */}
+      {/* Journal status, then today's challenges */}
       <section className="mt-10">
+        <Link
+          href="/journal"
+          className="group mb-6 flex items-center justify-between gap-3 rounded-[22px] border border-ink/[0.07] bg-cream px-5 py-4 shadow-[0_6px_24px_-14px_rgba(17,17,17,0.25)]"
+        >
+          <span className="flex items-center gap-3 text-[15px]">
+            <span className={`flex h-8 w-8 items-center justify-center rounded-full ${journalDone ? "bg-garnet text-cream" : "bg-garnet/[0.09] text-garnet"}`}>
+              {journalDone ? <Check /> : <JournalIcon size={17} />}
+            </span>
+            {journalDone ? "Journal filled in today" : "Did you fill in your journal today?"}
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] text-ink/45 transition-colors group-hover:text-garnet">
+            {journalDone ? "Open" : <>+{20} pts</>} <Arrow className="transition-transform group-hover:translate-x-1" />
+          </span>
+        </Link>
         <div className="flex items-baseline justify-between px-1">
           <Eyebrow>Today&apos;s challenges</Eyebrow>
           <span className="text-[12px] text-ink/40">Picked for you</span>
@@ -198,13 +199,21 @@ export default function Home() {
 
       {/* More training */}
       <section className="mt-10">
-        <Link href="/train" className="group flex items-center justify-between rounded-[28px] bg-ink px-8 py-8 text-cream transition-colors hover:bg-ink/90">
-          <div>
-            <p className="text-[12px] uppercase tracking-[0.16em] text-cream/40">Want to do more today?</p>
-            <p className="mt-2 font-display text-[30px] leading-tight">Train for 3 minutes</p>
-            <p className="mt-1 text-[14px] text-cream/55">Mini-games picked for your attention and working memory.</p>
+        <Link
+          href="/train"
+          className="group flex items-center justify-between gap-4 rounded-[28px] border border-ink/[0.07] bg-[linear-gradient(120deg,rgba(155,27,48,0.10),rgba(155,27,48,0.02))] px-6 py-7 md:px-8"
+        >
+          <div className="flex items-center gap-4">
+            <span className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-cream text-garnet shadow-sm md:flex">
+              <TrainIcon size={26} />
+            </span>
+            <div>
+              <p className="text-[12px] uppercase tracking-[0.16em] text-ink/45">Want to do more today?</p>
+              <p className="mt-1.5 font-display text-[28px] leading-tight">Train for 3 minutes</p>
+              <p className="mt-1 text-[14px] text-ink/55">Mini-games picked for your attention and working memory.</p>
+            </div>
           </div>
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-garnet transition-transform group-hover:translate-x-1">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-garnet text-cream transition-transform group-hover:translate-x-1">
             <Arrow />
           </span>
         </Link>

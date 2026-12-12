@@ -8,14 +8,18 @@ import AppShell from "@/components/AppShell";
 import { GameEngine } from "@/components/Games";
 import { Arrow, Button, Eyebrow } from "@/components/ui";
 import { abilities } from "@/lib/config/battery";
-import { games, points } from "@/lib/config/tracking";
+import { games, points, correlations } from "@/lib/config/tracking";
+import { correlate } from "@/lib/correlations";
+import { demoHistory } from "@/lib/journal";
 import { todayKey } from "@/lib/journal";
 import { useTrack } from "@/lib/trackStore";
 
 export default function Play() {
   const { id } = useParams<{ id: string }>();
   const game = games.find((g) => g.id === id);
-  const { best, recordGame } = useTrack();
+  const { best, recordGame, gamePlays = {} } = useTrack();
+  const corr = correlations.find((c) => c.game === id);
+  const link = corr ? { c: corr, res: correlate(corr, demoHistory(30), gamePlays[corr.game] ?? 0) } : null;
   const [phase, setPhase] = useState<"intro" | "count" | "play" | "end">("intro");
   const [count, setCount] = useState(3);
   const [score, setScore] = useState<number | null>(null);
@@ -115,6 +119,13 @@ export default function Play() {
               <p className="mt-4 text-[15px] text-ink/55">
                 Previous best {fmt(prevBest)} · +{points.game} pts
               </p>
+              {link && (
+                <p className="mx-auto mt-5 max-w-sm rounded-full bg-garnet/[0.08] px-4 py-2 text-[13px] text-garnet">
+                  {link.res.ready
+                    ? `One more point for ${link.c.lifestyleLabel} ↔ ${link.c.abilityLabel} in your journal.`
+                    : `${link.c.need - link.res.n} more to unlock ${link.c.lifestyleLabel} ↔ ${link.c.abilityLabel}.`}
+                </p>
+              )}
               <div className="mt-10 flex justify-center gap-3">
                 <Button onClick={start}>Play again</Button>
                 <Link href="/train" className="inline-flex h-12 items-center rounded-full border border-ink/15 px-6 text-[15px] font-medium hover:bg-ink/[0.04]">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import { HomeIcon, JournalIcon, TrainIcon } from "./Icons";
 import { useStore } from "@/lib/store";
@@ -44,10 +45,22 @@ export function Avatar({ size = 36 }: { size?: number }) {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const active = (href: string) => path === href || path.startsWith(href + "/");
+  // The header is see-through over the wash, and only frosts once the page scrolls.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   return (
-    <div className="min-h-screen pb-24 md:pb-0">
-      <header className="sticky top-0 z-30 bg-cream/85 backdrop-blur-md">
+    <div className="relative min-h-screen pb-24 md:pb-0">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(90%_100%_at_50%_0%,rgba(155,27,48,0.17)_0%,rgba(155,27,48,0.07)_45%,rgba(155,27,48,0)_100%)]"
+      />
+      <header className={`sticky top-0 z-30 transition-colors duration-300 ${scrolled ? "bg-cream/80 backdrop-blur-md" : "bg-transparent"}`}>
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4 md:px-10">
           {/* The logo goes back to the main site, like everywhere else. */}
           <Link href="/" title="Back to the Phineas website">
@@ -81,7 +94,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 pb-24 pt-6 md:px-10">{children}</main>
+      <main className="relative mx-auto max-w-5xl px-6 pb-24 pt-6 md:px-10">{children}</main>
 
       {/* Phone tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-ink/[0.08] bg-cream/95 pb-5 pt-2 backdrop-blur md:hidden">
