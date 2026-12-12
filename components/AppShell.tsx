@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "./Logo";
+import { HomeIcon, JournalIcon, TrainIcon } from "./Icons";
 import { useStore } from "@/lib/store";
 
 const tabs = [
-  { href: "/home", label: "Home", icon: "M3 9.5L10 4l7 5.5V16a1 1 0 01-1 1h-3.5v-4.5h-5V17H4a1 1 0 01-1-1V9.5z" },
-  { href: "/journal", label: "My journal", icon: "M5 3h8l3 3v11H5zM8 8h5M8 11h5M8 14h3" },
-  { href: "/train", label: "Train", icon: "M4 10h2M14 10h2M6 7v6M14 7v6M8 10h4M2.5 8.5v3M17.5 8.5v3" },
+  { href: "/home", label: "Home", Icon: HomeIcon },
+  { href: "/journal", label: "My journal", Icon: JournalIcon },
+  { href: "/train", label: "Train", Icon: TrainIcon },
 ];
 
 export function displayName(email?: string): string {
@@ -18,16 +19,23 @@ export function displayName(email?: string): string {
   return first[0].toUpperCase() + first.slice(1);
 }
 
+// Initials from the email name ("thomas.martin" -> "TM"), else the first name's initial.
+export function initials(email?: string): string {
+  const raw = (email ?? "").split("@")[0];
+  const parts = raw.split(/[._-]/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return displayName(email)[0];
+}
+
 export function Avatar({ size = 36 }: { size?: number }) {
   const email = useStore((s) => s.user?.email);
-  const name = displayName(email);
   return (
     <span
-      className="flex items-center justify-center rounded-full bg-ink font-display text-cream"
-      style={{ width: size, height: size, fontSize: size * 0.42 }}
+      className="flex items-center justify-center rounded-full bg-garnet font-sans font-medium tracking-wide text-cream"
+      style={{ width: size, height: size, fontSize: size * 0.4 }}
       aria-label="Profile"
     >
-      {name[0]}
+      {initials(email)}
     </span>
   );
 }
@@ -50,10 +58,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={t.href}
                 href={t.href}
-                className={`rounded-full px-5 py-2 text-[14px] transition-colors ${
+                className={`flex items-center gap-2 rounded-full px-5 py-2 text-[14px] transition-colors ${
                   active(t.href) ? "bg-ink text-cream" : "text-ink/55 hover:text-ink"
                 }`}
               >
+                <t.Icon size={18} />
                 {t.label}
               </Link>
             ))}
@@ -78,9 +87,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-ink/[0.08] bg-cream/95 pb-5 pt-2 backdrop-blur md:hidden">
         {tabs.map((t) => (
           <Link key={t.href} href={t.href} className={`flex flex-1 flex-col items-center gap-1 text-[10px] ${active(t.href) ? "text-garnet" : "text-ink/50"}`}>
-            <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d={t.icon} />
-            </svg>
+            <t.Icon size={24} filled={active(t.href)} />
             {t.label}
           </Link>
         ))}
