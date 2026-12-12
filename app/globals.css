@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-garnet: #9b1b30;
+  --color-garnet-dark: #7f1527;
+  --color-ink: #111111;
+  --color-cream: #fffcf5;
+  --font-display: var(--font-gloock), Georgia, serif;
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+  --radius-card: 22px;
+}
+
+html,
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-garnet);
+  color: var(--color-cream);
+}
+
+.hairline {
+  border: 1px solid rgb(17 17 17 / 0.09);
+}
+
+textarea:focus,
+input:focus,
+button:focus-visible {
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-cream), 0 0 0 4px var(--color-garnet);
+}
