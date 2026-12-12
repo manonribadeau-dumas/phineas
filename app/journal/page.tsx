@@ -3,9 +3,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { Bars, Dots, Lines } from "@/components/Charts";
-import { Button, Check, Eyebrow } from "@/components/ui";
-import { dictationDemo, points } from "@/lib/config/tracking";
+import { Bars, Compare, Dots, Lines, Scatter } from "@/components/Charts";
+import { Arrow, Button, Check, Eyebrow } from "@/components/ui";
+import Link from "next/link";
+import { correlations, dictationDemo, games, points, type Correlation } from "@/lib/config/tracking";
+import { correlate, type CorrelationResult } from "@/lib/correlations";
 import { demoHistory, parseJournal, todayKey, type JournalFacts } from "@/lib/journal";
 import { useTrack } from "@/lib/trackStore";
 
@@ -94,7 +96,13 @@ export default function Journal() {
   const energy = [...history.map((d) => d.energy), todayPoint.energy];
   const mood = [...history.map((d) => d.mood), todayPoint.mood];
   const active = [...history.map((d) => d.active), todayPoint.active];
-  const focus = history.map((d) => d.focus);
+  const steps = history.map((d) => d.steps);
+  const hrv = history.map((d) => d.hrv);
+  const outside = [...history.map((d) => d.outside), Boolean(facts.outside)];
+  const [tab, setTab] = useState<"data" | "links">("data");
+  const gamePlays = useTrack((t) => t.gamePlays) ?? {};
+  const links = correlations.map((c) => ({ c, res: correlate(c, history, gamePlays[c.game] ?? 0) }));
+  const top = links.filter((l) => l.res.ready).sort((a, b) => Math.abs(b.res.r) * Math.sqrt(b.res.n) - Math.abs(a.res.r) * Math.sqrt(a.res.n))[0]; // strength weighted by how much data backs it
   const avg = (a: number[]) => Math.round((a.reduce((s, x) => s + x, 0) / a.length) * 10) / 10;
   // 3-day rolling average, so 1-5 ratings read as a trend rather than steps.
   const smooth = (a: number[]) => a.map((_, i) => avg(a.slice(Math.max(0, i - 2), i + 1)));
@@ -185,49 +193,142 @@ export default function Journal() {
         </div>
       </section>
 
-      {/* Dashboard */}
+      {/* Dashboard: raw data, or what it says about your brain */}
       <section className="mt-20">
         <Eyebrow>My dashboard · last 30 days</Eyebrow>
-        <h2 className="mt-3 font-display text-[34px] leading-tight md:text-[44px]">Your curves.</h2>
-
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          <Card title="Sleep" big={`${avg(last7)} h`} sub={`7-day average · ${avg(last7) >= avg(prev7) ? "+" : ""}${Math.round((avg(last7) - avg(prev7)) * 10) / 10} h vs previous week`}>
-            <Bars values={sleep} max={9} target={7} labels={["30 days ago", "Today"]} />
-            <p className="mt-3 text-[12px] text-ink/40">Dashed line: your 7 h target.</p>
-          </Card>
-          <Card title="Energy and mood" big={`${energy[energy.length - 1]}/5`} sub="Today’s energy · mood dashed">
-            <Lines series={[{ values: smooth(energy) }, { values: smooth(mood), dashed: true }]} min={1} max={5} labels={["30 days ago", "Today"]} />
-          </Card>
-          <Card title="Active days" big={`${active.slice(-7).filter(Boolean).length} / 7`} sub="This week · goal: 3">
-            <Dots values={active} />
-          </Card>
-          <Card title="Training score" big={`${focus[focus.length - 1]}`} sub={`+${focus[focus.length - 1] - focus[0]} pts in 30 days · attention & memory`}>
-            <Lines series={[{ values: focus, accent: true }]} min={30} max={80} labels={["30 days ago", "Yesterday"]} />
-          </Card>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display text-[34px] leading-tight md:text-[44px]">{tab === "data" ? "Your data." : "What moves your brain."}</h2>
+          <div className="flex rounded-full border border-ink/[0.08] bg-cream p-1 text-[14px]">
+            {(
+              [
+                ["data", "My data"],
+                ["links", "Correlations"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                className={`relative rounded-full px-5 py-2 transition-colors ${tab === id ? "text-cream" : "text-ink/55 hover:text-ink"}`}
+              >
+                {tab === id && <motion.span layoutId="dash-tab" className="absolute inset-0 rounded-full bg-ink" transition={{ duration: 0.35, ease }} />}
+                <span className="relative">{label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, ease }}
-          className="mt-4 rounded-[22px] border border-ink/[0.07] bg-[linear-gradient(120deg,rgba(155,27,48,0.10),rgba(155,27,48,0.02))] p-7"
-        >
-          <p className="text-[12px] uppercase tracking-[0.16em] text-garnet">Phineas noticed</p>
-          <p className="mt-3 max-w-2xl font-display text-[24px] leading-snug">
-            On days after 7 hours of sleep, your training score is 14% higher. Your nights are your best lever.
-          </p>
-        </motion.div>
+        <AnimatePresence mode="wait">
+          {tab === "data" ? (
+            <motion.div key="data" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35, ease }}>
+              <p className="mt-3 text-[14px] text-ink/50">Raw, as collected from your wearable and your journal.</p>
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                <Card title="Sleep" source="Wearable" big={`${avg(last7)} h`} sub={`7-day average · ${avg(last7) >= avg(prev7) ? "+" : ""}${Math.round((avg(last7) - avg(prev7)) * 10) / 10} h vs previous week`}>
+                  <Bars values={sleep} max={9} target={7} labels={["30 days ago", "Today"]} />
+                  <p className="mt-3 text-[12px] text-ink/40">Dashed line: your 7 h target.</p>
+                </Card>
+                <Card title="Steps" source="Wearable" big={`${(avg(steps.slice(-7)) / 1000).toFixed(1)}k`} sub="7-day average · goal: 8k">
+                  <Bars values={steps} max={14000} target={8000} labels={["30 days ago", "Yesterday"]} />
+                </Card>
+                <Card title="Recovery (HRV)" source="Wearable" big={`${hrv[hrv.length - 1]} ms`} sub="Last night · higher is better">
+                  <Lines series={[{ values: smooth(hrv) }]} min={25} max={60} labels={["30 days ago", "Yesterday"]} />
+                </Card>
+                <Card title="Energy and mood" source="Journal" big={`${energy[energy.length - 1]}/5`} sub="Today’s energy · mood dashed">
+                  <Lines series={[{ values: smooth(energy) }, { values: smooth(mood), dashed: true }]} min={1} max={5} labels={["30 days ago", "Today"]} />
+                </Card>
+                <Card title="Active days" source="Wearable" big={`${active.slice(-7).filter(Boolean).length} / 7`} sub="This week · goal: 3">
+                  <Dots values={active} />
+                </Card>
+                <Card title="Days outside" source="Journal" big={`${outside.slice(-7).filter(Boolean).length} / 7`} sub="This week · daylight helps your rhythm">
+                  <Dots values={outside} />
+                </Card>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div key="links" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35, ease }}>
+              <p className="mt-3 text-[14px] text-ink/50">Your lifestyle against your mini-game scores. Each dot is a day you played.</p>
+
+              {top && (
+                <div className="mt-6 rounded-[22px] border border-ink/[0.07] bg-[linear-gradient(120deg,rgba(155,27,48,0.10),rgba(155,27,48,0.02))] p-7">
+                  <p className="text-[12px] uppercase tracking-[0.16em] text-garnet">Phineas noticed</p>
+                  <p className="mt-3 max-w-2xl font-display text-[20px] leading-snug md:text-[24px]">
+                    {sentence(top.c, top.res)} {top.c.lifestyleLabel} is your best lever right now.
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-4 space-y-4">
+                {links.map(({ c, res }) => {
+                  const game = games.find((g) => g.id === c.game)!;
+                  if (!res.ready) {
+                    const left = c.need - res.n;
+                    return (
+                      <div key={c.id} className="relative overflow-hidden rounded-[22px] border border-dashed border-ink/15 p-6 md:p-7">
+                        <div className="flex flex-wrap items-center justify-between gap-5">
+                          <div className="max-w-md">
+                            <p className="text-[12px] uppercase tracking-[0.14em] text-ink/40">
+                              {c.lifestyleLabel} ↔ {c.abilityLabel}
+                            </p>
+                            <p className="mt-2 font-display text-[20px] leading-snug md:text-[24px]">
+                              Play {game.name} {left} more {left > 1 ? "times" : "time"} to see how {c.lifestyleLabel.toLowerCase()} affects your {c.abilityLabel.toLowerCase()}.
+                            </p>
+                            <div className="mt-4 h-1.5 w-full max-w-xs rounded-full bg-ink/[0.07]">
+                              <div className="h-full rounded-full bg-garnet" style={{ width: `${(res.n / c.need) * 100}%` }} />
+                            </div>
+                            <p className="mt-2 text-[12px] text-ink/45">
+                              {res.n} of {c.need} games · {game.minutes} min each
+                            </p>
+                          </div>
+                          <Link href={`/train/${game.id}`} className="flex h-12 items-center gap-2 rounded-full bg-garnet px-6 text-[14px] font-medium text-cream hover:bg-garnet-dark">
+                            Play {game.name} <Arrow />
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={c.id} className="grid gap-6 rounded-[22px] border border-ink/[0.09] p-6 md:grid-cols-[1fr_1.1fr] md:p-7">
+                      <div>
+                        <p className="text-[12px] uppercase tracking-[0.14em] text-ink/40">
+                          {c.lifestyleLabel} ↔ {c.abilityLabel}
+                        </p>
+                        <p className="mt-2 font-display text-[20px] leading-snug md:text-[24px]">{sentence(c, res)}</p>
+                        <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
+                          <span className="rounded-full bg-garnet/[0.09] px-3 py-1 text-garnet">{res.strength[0].toUpperCase() + res.strength.slice(1)} link</span>
+                          <span className="rounded-full border border-ink/10 px-3 py-1 text-ink/55">r = {res.r}</span>
+                          <span className="rounded-full border border-ink/10 px-3 py-1 text-ink/55">{res.n} games of {game.name}</span>
+                        </div>
+                        <Link href={`/train/${game.id}`} className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium hover:text-garnet">
+                          Play {game.name} to sharpen it <Arrow />
+                        </Link>
+                      </div>
+                      <div>
+                        {c.lifestyle === "sleep" ? (
+                          <Scatter points={res.points} xMin={4.5} xMax={8.5} xLabel={["4.5 h", "8.5 h of sleep"]} yLabel={`${game.name} score`} />
+                        ) : (
+                          <Compare high={res.high} low={res.low} labels={[c.split[0].toUpperCase() + c.split.slice(1), c.rest[0].toUpperCase() + c.rest.slice(1)]} />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-4 text-[12px] text-ink/40">Estimated on your own data. A correlation is a pattern, not proof of cause.</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     </AppShell>
   );
 }
 
-function Card({ title, big, sub, children }: { title: string; big: string; sub: string; children: React.ReactNode }) {
+function Card({ title, source, big, sub, children }: { title: string; source?: string; big: string; sub: string; children: React.ReactNode }) {
   return (
     <div className="rounded-[22px] border border-ink/[0.09] p-6">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="text-[12px] uppercase tracking-[0.14em] text-ink/40">{title}</p>
+        <p className="flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-ink/40">
+          {title}
+          {source && <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[10px] tracking-[0.08em] text-ink/45">{source}</span>}
+        </p>
         <p className="font-display text-[28px] leading-none">{big}</p>
       </div>
       <p className="mt-1 text-right text-[12px] text-ink/45">{sub}</p>
@@ -247,4 +348,11 @@ function factChecks(f: JournalFacts): { label: string; value?: string }[] {
     { label: "Energy", value: scale(f.energy) },
     { label: "Health", value: f.sick === undefined ? undefined : f.sick ? "Unwell" : "Fine" },
   ];
+}
+
+// One plain sentence per correlation, from the measured split.
+function sentence(c: Correlation, r: CorrelationResult): string {
+  const game = games.find((g) => g.id === c.game)!;
+  const when = c.lifestyle === "sleep" ? `After ${c.split}` : `On ${c.split}`;
+  return `${when}, your ${game.name} score is ${Math.abs(r.lift)}% ${r.lift >= 0 ? "higher" : "lower"} than on ${c.rest}.`;
 }

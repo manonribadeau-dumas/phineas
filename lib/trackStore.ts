@@ -14,6 +14,7 @@ interface TrackState {
   journal: Record<string, JournalEntry>; // date -> entry
   best: Record<string, number>; // game id -> best score
   plays: Record<string, number>; // date -> games played
+  gamePlays: Record<string, number>; // game id -> games played in the app
   challenges: string[]; // accepted challenge ids
   points: number;
   shareResearch: boolean;
@@ -42,6 +43,7 @@ const initial = {
   journal: {},
   best: { nback: 71, focus: 84, switch: 88, reflex: 284 },
   plays: {},
+  gamePlays: {},
   challenges: [],
   points: 230,
   shareResearch: false,
@@ -85,6 +87,7 @@ export const useTrack = create<TrackState>()(
           return {
             best: better ? { ...s.best, [id]: score } : s.best,
             plays: { ...s.plays, [date]: (s.plays[date] ?? 0) + 1 },
+            gamePlays: { ...s.gamePlays, [id]: (s.gamePlays?.[id] ?? 0) + 1 },
             points: s.points + 10,
           };
         }),

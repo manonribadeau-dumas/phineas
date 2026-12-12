@@ -78,23 +78,43 @@ export interface DayPoint {
   mood: number;
   active: boolean;
   focus: number; // training score 0-100
+  steps: number; // from the wearable
+  hrv: number; // heart-rate variability, ms, from the wearable
+  outside: boolean; // from the journal / weather
+  games: Partial<Record<string, number>>; // game id -> score that day, when played
 }
 
 export function demoHistory(days = 30, end = new Date()): DayPoint[] {
   const out: DayPoint[] = [];
   let x = 42;
   const rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+  let y = 7;
+  const rnd2 = () => ((y = (y * 9301 + 49297) % 233280) / 233280);
+  const clamp = (n: number) => Math.max(20, Math.min(98, Math.round(n)));
   for (let i = days - 1; i >= 1; i--) {
     const d = new Date(end);
     d.setDate(d.getDate() - i);
     const trend = (days - i) / days; // slow improvement over the month
     const sleep = Math.round((5.3 + trend * 1.2 + rnd() * 1.3) * 10) / 10;
+    const energyNow = Math.max(1, Math.min(5, Math.round(2 + trend * 1.5 + (sleep - 6) * 0.6 + rnd())));
+    const moodNow = Math.max(1, Math.min(5, Math.round(2.6 + trend + rnd() * 1.4)));
+    const active = rnd() < 0.25 + trend * 0.3;
+    const outside = rnd2() < 0.55;
+    // Games played on some days only. Scores lean on the lifestyle they are paired with.
+    const games: Partial<Record<string, number>> = {};
+    if (i % 3 !== 1) games.nback = clamp(58 + (sleep - 6.3) * 9 + (rnd2() - 0.5) * 26);
+    if (i % 3 === 1) games.focus = clamp(72 + (active ? 7 : 0) + (rnd2() - 0.5) * 22);
+    if (i === 4 || i === 12 || i === 21) games.switch = clamp(82 + (outside ? 5 : 0) + (rnd2() - 0.5) * 10);
     out.push({
       date: todayKey(d),
       sleep,
-      energy: Math.max(1, Math.min(5, Math.round(2 + trend * 1.5 + (sleep - 6) * 0.6 + rnd()))),
-      mood: Math.max(1, Math.min(5, Math.round(2.6 + trend + rnd() * 1.4))),
-      active: rnd() < 0.25 + trend * 0.3,
+      steps: Math.round((active ? 9500 + rnd2() * 3500 : 3800 + rnd2() * 3000) / 10) * 10,
+      hrv: Math.round(36 + (sleep - 6) * 6 + rnd2() * 8),
+      outside,
+      games,
+      energy: energyNow,
+      mood: moodNow,
+      active,
       focus: Math.round(48 + trend * 18 + rnd() * 8),
     });
   }

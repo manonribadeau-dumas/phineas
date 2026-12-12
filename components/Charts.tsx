@@ -110,3 +110,91 @@ export function Dots({ values }: { values: boolean[] }) {
     </div>
   );
 }
+
+// Scatter: one dot per day (x = lifestyle, y = game score), with a least-squares trend line.
+export function Scatter({
+  points,
+  xMin,
+  xMax,
+  xLabel,
+  yLabel,
+}: {
+  points: { x: number; y: number }[];
+  xMin: number;
+  xMax: number;
+  xLabel: [string, string];
+  yLabel: string;
+}) {
+  const H = 170;
+  const pad = 10;
+  const ys = points.map((p) => p.y);
+  const yMin = Math.min(...ys) - 6;
+  const yMax = Math.max(...ys) + 6;
+  const px = (x: number) => pad + ((x - xMin) / (xMax - xMin)) * (W - pad * 2);
+  const py = (y: number) => H - pad - ((y - yMin) / (yMax - yMin)) * (H - pad * 2);
+  const mx = points.reduce((s, p) => s + p.x, 0) / points.length;
+  const my = points.reduce((s, p) => s + p.y, 0) / points.length;
+  const den = points.reduce((s, p) => s + (p.x - mx) ** 2, 0);
+  const slope = den ? points.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / den : 0;
+  const at = (x: number) => my + slope * (x - mx);
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full">
+        <motion.line
+          x1={px(xMin)}
+          x2={px(xMax)}
+          y1={py(at(xMin))}
+          y2={py(at(xMax))}
+          stroke="#9B1B30"
+          strokeWidth={3}
+          strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.9, delay: 0.3 }}
+        />
+        {points.map((p, i) => (
+          <motion.circle
+            key={i}
+            cx={px(p.x)}
+            cy={py(p.y)}
+            r={7}
+            fill="#111"
+            fillOpacity={0.75}
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: i * 0.02 }}
+          />
+        ))}
+      </svg>
+      <div className="mt-2 flex justify-between text-[11px] text-ink/40">
+        <span>{xLabel[0]}</span>
+        <span>{yLabel}</span>
+        <span>{xLabel[1]}</span>
+      </div>
+    </div>
+  );
+}
+
+// Two bars side by side: average score on "good" days vs the other days.
+export function Compare({ high, low, labels }: { high: number; low: number; labels: [string, string] }) {
+  const max = Math.max(high, low, 1);
+  return (
+    <div className="flex h-[170px] items-end justify-center gap-10">
+      {[
+        { v: high, l: labels[0], accent: true },
+        { v: low, l: labels[1], accent: false },
+      ].map((b) => (
+        <div key={b.l} className="flex w-24 flex-col items-center gap-2">
+          <span className="font-display text-[22px] leading-none">{b.v}</span>
+          <motion.div
+            className={`w-full rounded-[14px] ${b.accent ? "bg-garnet" : "bg-ink/15"}`}
+            initial={{ height: 0 }}
+            animate={{ height: (b.v / max) * 110 }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          />
+          <span className="text-center text-[12px] text-ink/50">{b.l}</span>
+        </div>
+      ))}
+    </div>
+  );
+}

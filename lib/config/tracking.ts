@@ -87,6 +87,26 @@ export function actionsFor(_dateKey: string): DailyAction[] {
   return actionPool.slice(0, 3);
 }
 
+// ---------- Correlations (journal dashboard) ----------
+// Each pairs a lifestyle factor with an ability, measured by one mini-game.
+// It shows once the game has been played `need` times.
+export interface Correlation {
+  id: string;
+  lifestyle: "sleep" | "active" | "outside";
+  lifestyleLabel: string;
+  abilityLabel: string;
+  game: string; // game id
+  need: number; // games needed before we show it
+  split: string; // how the days are grouped, e.g. "7 h of sleep or more"
+  rest: string; // the other group
+}
+
+export const correlations: Correlation[] = [
+  { id: "sleep_memory", lifestyle: "sleep", lifestyleLabel: "Sleep", abilityLabel: "Working memory", game: "nback", need: 10, split: "7 h of sleep or more", rest: "shorter nights" },
+  { id: "activity_attention", lifestyle: "active", lifestyleLabel: "Activity", abilityLabel: "Attention", game: "focus", need: 8, split: "active days", rest: "rest days" },
+  { id: "daylight_flexibility", lifestyle: "outside", lifestyleLabel: "Daylight", abilityLabel: "Flexibility", game: "switch", need: 7, split: "days outside", rest: "days indoors" },
+];
+
 // ---------- Journal ----------
 export const journalPrompts = [
   "How did you sleep?",
