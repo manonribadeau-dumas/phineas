@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Logo, { LogoMark } from "@/components/Logo";
 import { Arrow, Eyebrow } from "@/components/ui";
 import { brand, landing } from "@/lib/config/mockdata";
@@ -13,6 +13,10 @@ import { useTrack } from "@/lib/trackStore";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
+// Demo (hackathon): opening the landing page restarts the whole journey from scratch
+// (questionnaire, tests, results). Set to false to keep progress between visits.
+const FRESH_START = true;
+
 export default function Landing() {
   const router = useRouter();
   const goal = useStore((s) => s.goal);
@@ -21,6 +25,12 @@ export default function Landing() {
   const user = useStore((s) => s.user);
   const resume = resumeTarget({ ...useStore(), onboarded });
   const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!FRESH_START) return;
+    useStore.getState().reset();
+    useTrack.getState().resetTrack();
+  }, []);
 
   const submit = () => {
     if (!goal.trim()) {
