@@ -39,7 +39,22 @@ export default function Session() {
             : "";
 
   // Whole line shown at once; the avatar "speaks" for a moment.
-  const speaking = useSpeaking(line);
+  const [speaking, skipSpeaking] = useSpeaking(line);
+
+  // Click anywhere on the call (outside a running test) to move to the next line.
+  const next = () => {
+    if (phase.kind === "intro")
+      return phase.line < agent.greeting.length - 1 ? setPhase({ kind: "intro", line: phase.line + 1 }) : setPhase({ kind: "test", index: 0, stage: "brief" });
+    if (phase.kind === "test" && phase.stage === "brief") return setPhase({ kind: "test", index: phase.index, stage: "running" });
+    if (phase.kind === "test" && phase.stage === "done")
+      return setPhase(phase.index + 1 < tests.length ? { kind: "test", index: phase.index + 1, stage: "brief" } : { kind: "end", line: 0 });
+    if (phase.kind === "end") {
+      if (phase.line < agent.closing.length - 1) return setPhase({ kind: "end", line: phase.line + 1 });
+      skipSpeaking();
+      router.push("/done");
+    }
+  };
+  const clickable = phase.kind === "intro" || phase.kind === "end" || (phase.kind === "test" && phase.stage !== "running");
 
   // Auto-advance through scripted lines.
   useEffect(() => {
@@ -64,7 +79,13 @@ export default function Session() {
 
       <div className="mx-auto grid min-h-screen max-w-[1400px] gap-5 px-5 pb-6 pt-24 lg:grid-cols-[1fr_300px]">
         {/* Call area */}
-        <section className="relative flex min-h-[600px] flex-col overflow-hidden rounded-[24px] border border-cream/10 bg-[#161616]">
+        <section
+          onClick={(e) => {
+            if (!clickable || (e.target as HTMLElement).closest("button")) return;
+            next();
+          }}
+          className={`relative flex min-h-[600px] flex-col overflow-hidden rounded-[24px] border border-cream/10 bg-[#161616] ${clickable ? "cursor-pointer" : ""}`}
+        >
           <div className="absolute left-5 right-5 top-5 z-10 flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 rounded-full bg-ink/70 px-3.5 py-1.5 text-[12px] backdrop-blur">
               <motion.span className="h-2 w-2 rounded-full bg-garnet" animate={{ opacity: [1, 0.25, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} />
@@ -105,6 +126,7 @@ export default function Session() {
           <div className="relative z-10 px-6 pb-6 md:px-10">
             <div className="mx-auto min-h-[96px] max-w-2xl text-center">
               {line && <p className="font-display text-[20px] leading-snug text-cream md:text-[24px]">{line}</p>}
+              {clickable && <p className="mt-3 text-[11px] uppercase tracking-[0.16em] text-cream/30">Click to continue</p>}
             </div>
             <div className="mt-4 flex items-center justify-center gap-3">
               {phase.kind === "intro" && phase.line === agent.greeting.length - 1 && !speaking && (
@@ -179,14 +201,14 @@ export default function Session() {
   );
 }
 
-function useSpeaking(text: string) {
+function useSpeaking(text: string): [boolean, () => void] {
   const [doneFor, setDoneFor] = useState("");
   useEffect(() => {
     if (!text) return;
     const t = setTimeout(() => setDoneFor(text), Math.min(7000, 1800 + text.length * 40));
     return () => clearTimeout(t);
   }, [text]);
-  return Boolean(text) && doneFor !== text;
+  return [Boolean(text) && doneFor !== text, () => setDoneFor(text)];
 }
 
 function SelfView() {
