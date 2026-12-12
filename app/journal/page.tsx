@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Bars, Dots, Lines } from "@/components/Charts";
 import { Button, Check, Eyebrow } from "@/components/ui";
-import { dictationDemo, journalPrompts, points } from "@/lib/config/tracking";
+import { dictationDemo, points } from "@/lib/config/tracking";
 import { demoHistory, parseJournal, todayKey, type JournalFacts } from "@/lib/journal";
 import { useTrack } from "@/lib/trackStore";
 
@@ -103,8 +103,7 @@ export default function Journal() {
 
   return (
     <AppShell>
-      <Eyebrow>My journal · {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</Eyebrow>
-      <h1 className="mt-4 font-display text-[40px] leading-[1.05] md:text-[54px]">Tell me about your day.</h1>
+      <h1 className="pt-2 font-display text-[40px] leading-[1.05] md:text-[54px]">Tell me about your day.</h1>
 
       {/* Entry */}
       <section className="mt-8">
@@ -140,47 +139,36 @@ export default function Journal() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          {journalPrompts.map((p) => (
-            <button
-              key={p}
-              onClick={() => {
-                setText((t) => (t ? t.trimEnd() + "\n" : "") + p + " ");
-                setSaved(false);
-              }}
-              className="rounded-full border border-ink/10 px-3.5 py-1.5 text-[13px] text-ink/60 transition-colors hover:border-ink/30 hover:text-ink"
-            >
-              {p}
-            </button>
-          ))}
-        </div>
       </section>
 
-      {/* Auto-filled facts */}
-      <section className="mt-10">
-        <div className="flex items-baseline justify-between">
-          <Eyebrow>What I picked up</Eyebrow>
-          <span className="text-[12px] text-ink/40">Filled in automatically. Edit your text to correct.</span>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {factCards(facts).map((c) => (
-            <motion.div
+      {/* What the entry covers: a tick when mentioned, a question mark when missing */}
+      <section className="mt-5">
+        <div className="flex flex-wrap gap-2">
+          {factChecks(facts).map((c) => (
+            <motion.span
               key={c.label}
               layout
-              className={`rounded-[18px] border p-4 transition-colors duration-500 ${c.value ? "border-ink/80" : "border-ink/[0.08]"}`}
+              title={c.value ?? "Not mentioned yet"}
+              className={`flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-1.5 text-[13px] transition-colors duration-500 ${
+                c.value ? "bg-garnet/[0.09] text-ink" : "border border-ink/[0.09] text-ink/45"
+              }`}
             >
-              <p className="text-[11px] uppercase tracking-[0.14em] text-ink/40">{c.label}</p>
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={c.value ?? "empty"}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`mt-2 font-display text-[22px] leading-tight ${c.value ? "" : "text-ink/25"}`}
+              {c.label}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={c.value ? "yes" : "no"}
+                  initial={{ scale: 0.4, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.4, opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-medium ${
+                    c.value ? "bg-garnet text-cream" : "bg-ink/[0.06] text-ink/45"
+                  }`}
                 >
-                  {c.value ?? "—"}
-                </motion.p>
+                  {c.value ? <Check /> : "?"}
+                </motion.span>
               </AnimatePresence>
-            </motion.div>
+            </motion.span>
           ))}
         </div>
         <div className="mt-6 flex items-center gap-4">
@@ -223,9 +211,9 @@ export default function Journal() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease }}
-          className="mt-4 rounded-[22px] bg-ink p-7 text-cream"
+          className="mt-4 rounded-[22px] border border-ink/[0.07] bg-[linear-gradient(120deg,rgba(155,27,48,0.10),rgba(155,27,48,0.02))] p-7"
         >
-          <p className="text-[12px] uppercase tracking-[0.16em] text-cream/40">Phineas noticed</p>
+          <p className="text-[12px] uppercase tracking-[0.16em] text-garnet">Phineas noticed</p>
           <p className="mt-3 max-w-2xl font-display text-[24px] leading-snug">
             On days after 7 hours of sleep, your training score is 14% higher. Your nights are your best lever.
           </p>
@@ -248,7 +236,7 @@ function Card({ title, big, sub, children }: { title: string; big: string; sub: 
   );
 }
 
-function factCards(f: JournalFacts): { label: string; value?: string }[] {
+function factChecks(f: JournalFacts): { label: string; value?: string }[] {
   const scale = (n?: number) => (n ? `${n}/5` : undefined);
   return [
     { label: "Sleep", value: f.sleep ? `${f.sleep} h` : undefined },
@@ -257,7 +245,6 @@ function factCards(f: JournalFacts): { label: string; value?: string }[] {
     { label: "Food", value: f.food },
     { label: "Mood", value: scale(f.mood) },
     { label: "Energy", value: scale(f.energy) },
-    { label: "Caffeine", value: f.caffeine },
     { label: "Health", value: f.sick === undefined ? undefined : f.sick ? "Unwell" : "Fine" },
   ];
 }
