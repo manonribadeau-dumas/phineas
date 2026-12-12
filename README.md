@@ -11,6 +11,8 @@ npm run dev        # http://localhost:3100
 
 `/` landing → `/auth` mock sign-in → `/welcome` → `/questionnaire` → `/analysis` → `/consult` (if a red flag) or `/battery` → `/booking` → `/session` (AI agent) → `/done` → `/space` (personal space) → `/results`
 
+Tracking app (after the results, "Start my 30-day free trial"): `/onboarding` (calendar + wearables) → `/home` · `/journal` · `/train` (+ `/train/<game>`) · `/profile`
+
 ## Edit the content: `lib/config/`
 
 | File | What |
@@ -20,6 +22,7 @@ npm run dev        # http://localhost:3100
 | `battery.ts` | Abilities, tests, durations, add-ons, prices, `recommendTests()` (mock engine to replace) |
 | `persona.ts` | Phineas agent script, and the profile insights on the battery page |
 | `results.ts` | Results page: answer to the question (by keywords), profile, strengths, per-test norms, daily recommendations, membership offer |
+| `tracking.ts` | Tracking app: integrations, daily actions (3 a day), journal prompts and dictation demo, games, off-screen challenges, levels |
 | `mockdata.ts` | Landing copy, demo answers, analysis steps, booking slots |
 
 ## Demo panel
