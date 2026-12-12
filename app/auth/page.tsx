@@ -5,20 +5,25 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Logo from "@/components/Logo";
 import { Button } from "@/components/ui";
+import { resumeTarget } from "@/lib/progress";
 import { useStore } from "@/lib/store";
+import { useTrack } from "@/lib/trackStore";
 
 // Mocked sign-in: nothing is checked, nothing is sent.
 export default function Auth() {
   const router = useRouter();
   const goal = useStore((s) => s.goal);
   const signIn = useStore((s) => s.signIn);
+  const onboarded = useTrack((t) => t.onboarded);
   const [mode, setMode] = useState<"signup" | "signin">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const go = (provider: "email" | "google") => {
-    signIn({ email: provider === "google" ? "you@gmail.com" : email || "you@company.com", provider });
-    router.push("/welcome");
+    const user = { email: provider === "google" ? "you@gmail.com" : email || "you@company.com", provider };
+    signIn(user);
+    const next = resumeTarget({ ...useStore.getState(), user, onboarded });
+    router.push(next?.href ?? "/welcome");
   };
 
   return (

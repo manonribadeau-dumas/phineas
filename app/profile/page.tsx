@@ -67,6 +67,15 @@ export default function Profile() {
         <div className="flex-1">
           <h1 className="font-display text-[44px] leading-none">{displayName(s.user?.email)}</h1>
           <p className="mt-2 text-[14px] text-ink/50">{s.user?.email ?? "Demo account"} · Phineas Membership</p>
+          <button
+            onClick={() => {
+              s.signOut();
+              router.push("/");
+            }}
+            className="mt-3 rounded-full border border-ink/15 px-4 py-1.5 text-[13px] hover:border-ink"
+          >
+            Sign out
+          </button>
         </div>
         <div className="rounded-[20px] bg-ink px-6 py-4 text-cream">
           <p className="text-[11px] uppercase tracking-[0.14em] text-cream/40">Level {lvl.index + 1}</p>
