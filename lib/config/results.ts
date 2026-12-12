@@ -188,11 +188,14 @@ export const membership = {
   price: 29,
   period: "month",
   pitch: "Turn this snapshot into a trajectory.",
+  offer: "1 month free with your check-up",
+  science:
+    "With the membership, you benefit from the latest advances in neuroscience, turned into recommendations for your everyday life.",
   features: [
     "A 10-minute check-in every month, to track your curves",
     "Daily nudges based on your profile and your agenda",
     "Your wearables connected: sleep and recovery in context",
     "A full re-test every 6 months, included",
   ],
-  cta: "Start my 30-day free trial",
+  cta: "Start my free month",
 };
