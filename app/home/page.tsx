@@ -4,6 +4,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import AppShell, { displayName } from "@/components/AppShell";
+import { FlameIcon, actionIcons } from "@/components/Icons";
+import { LogoMark } from "@/components/Logo";
 import { Arrow, Check, Eyebrow } from "@/components/ui";
 import { abilities } from "@/lib/config/battery";
 import { actionsFor, levelFor } from "@/lib/config/tracking";
@@ -30,6 +32,8 @@ export default function Home() {
   const lvl = levelFor(points);
   const streak = 11 + (doneToday.length > 0 || journalDone ? 1 : 0);
   const allDone = actions.every((a) => doneToday.includes(a.id));
+  const doneCount = actions.filter((a) => doneToday.includes(a.id)).length;
+  const ptsToday = actions.filter((a) => doneToday.includes(a.id)).reduce((n, a) => n + a.points, 0) + (journalDone ? 20 : 0);
 
   return (
     <AppShell>
@@ -46,81 +50,118 @@ export default function Home() {
         )}
       </Link>
 
-      <h1 className="mt-6 font-display text-[44px] leading-[1.05] tracking-[-0.01em] md:text-[60px]">
-        {greeting()}, {displayName(email)}.
-      </h1>
-      <p className="mt-2 text-[15px] text-ink/50">
-        {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-      </p>
+      {/* Today, at a glance */}
+      <section className="relative mt-5 overflow-hidden rounded-[32px] bg-[radial-gradient(120%_90%_at_50%_0%,rgba(155,27,48,0.16),rgba(155,27,48,0.04)_55%,transparent_80%)] px-6 pb-9 pt-8 text-center">
+        <p className="text-[15px] text-ink/55">
+          {greeting()}, {displayName(email)}
+        </p>
 
-      {/* Progress strip */}
-      <div className="mt-8 grid grid-cols-3 gap-2 md:gap-3">
-        <div className="rounded-[20px] border border-ink/[0.09] p-4 md:p-5">
-          <p className="text-[12px] uppercase tracking-[0.14em] text-ink/40">Streak</p>
-          <p className="mt-2 font-display text-[24px] leading-none md:text-[32px]">{streak} days</p>
-        </div>
-        <div className="rounded-[20px] border border-ink/[0.09] p-4 md:p-5">
-          <p className="text-[12px] uppercase tracking-[0.14em] text-ink/40">Points</p>
-          <motion.p key={points} initial={{ y: -6, opacity: 0.3 }} animate={{ y: 0, opacity: 1 }} className="mt-2 font-display text-[24px] leading-none md:text-[32px]">
-            {points}
-          </motion.p>
-        </div>
-        <div className="rounded-[20px] bg-ink p-4 text-cream md:p-5">
-          <p className="text-[12px] uppercase tracking-[0.14em] text-cream/40">Level {lvl.index + 1}</p>
-          <p className="mt-2 font-display text-[18px] leading-none md:text-[26px]">{lvl.name}</p>
-          <div className="mt-3 h-[3px] rounded-full bg-cream/15">
-            <motion.div className="h-full rounded-full bg-garnet" animate={{ width: `${lvl.progress * 100}%` }} transition={{ duration: 0.8, ease }} />
+        <div className="relative mx-auto mt-7 h-[168px] w-[168px]">
+          {/* Speech bubble */}
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={allDone ? "done" : doneCount ? "some" : "none"}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="absolute -top-5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-[13px] text-cream shadow-lg"
+            >
+              {allDone ? "All done. Your brain thanks you." : doneCount ? `${3 - doneCount} to go today` : "Tick a challenge to earn points"}
+              <span className="absolute -bottom-1 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-ink" />
+            </motion.span>
+          </AnimatePresence>
+
+          {/* Ring: one third per challenge */}
+          <svg viewBox="0 0 168 168" className="absolute inset-0 -rotate-90">
+            <circle cx="84" cy="84" r="74" fill="none" stroke="rgba(17,17,17,0.07)" strokeWidth="10" />
+            <motion.circle
+              cx="84"
+              cy="84"
+              r="74"
+              fill="none"
+              stroke="var(--color-garnet)"
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={2 * Math.PI * 74}
+              animate={{ strokeDashoffset: 2 * Math.PI * 74 * (1 - doneCount / 3) }}
+              initial={false}
+              transition={{ duration: 0.9, ease }}
+            />
+          </svg>
+          <div className="absolute inset-[22px] flex items-center justify-center rounded-full bg-cream shadow-[0_10px_30px_-12px_rgba(155,27,48,0.45)]">
+            <motion.div animate={{ rotate: doneCount * 120 }} transition={{ duration: 0.9, ease }}>
+              <LogoMark size={70} />
+            </motion.div>
           </div>
-          {lvl.next && <p className="mt-2 text-[11px] text-cream/45">{lvl.next.min - points} pts to {lvl.next.name}</p>}
         </div>
-      </div>
 
-      {/* Today's actions */}
-      <section className="mt-14">
-        <div className="flex items-baseline justify-between">
-          <Eyebrow>Today · {doneToday.filter((d) => actions.some((a) => a.id === d)).length} of 3</Eyebrow>
-          <span className="text-[12px] text-ink/40">Picked for your profile</span>
+        <motion.p key={ptsToday} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }} className="mt-7 font-display text-[44px] leading-none md:text-[52px]">
+          {ptsToday} pts today
+        </motion.p>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5 text-[12px] md:gap-2 md:text-[13px]">
+          <span className="flex items-center gap-1 rounded-full bg-cream px-3 py-1.5 shadow-sm">
+            <FlameIcon size={16} className="text-garnet" /> {streak} days
+          </span>
+          <span className="rounded-full bg-cream px-3 py-1.5 shadow-sm">
+            {doneCount}/3 done
+          </span>
+          <span className="rounded-full bg-cream px-3 py-1.5 shadow-sm">
+            {lvl.name}
+          </span>
         </div>
-        <div className="mt-5 space-y-3">
+      </section>
+
+      {/* Today's challenges */}
+      <section className="mt-10">
+        <div className="flex items-baseline justify-between px-1">
+          <Eyebrow>Today&apos;s challenges</Eyebrow>
+          <span className="text-[12px] text-ink/40">Picked for you</span>
+        </div>
+        <div className="mt-4 space-y-3">
           {actions.map((a, i) => {
             const on = doneToday.includes(a.id);
             const isOpen = open === a.id;
+            const Icon = actionIcons[a.icon];
             return (
               <motion.div
                 key={a.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + i * 0.08, duration: 0.5, ease }}
-                className={`rounded-[22px] border transition-colors ${on ? "border-ink/[0.06] bg-ink/[0.03]" : "border-ink/[0.1]"}`}
+                className={`rounded-[26px] border bg-cream shadow-[0_6px_24px_-14px_rgba(17,17,17,0.25)] transition-colors ${
+                  on ? "border-garnet/25" : "border-ink/[0.07]"
+                }`}
               >
-                <div className="flex items-center gap-5 px-6 py-5">
+                <div className="flex items-center gap-3 py-4 pl-4 pr-4 md:gap-4 md:pl-5 md:pr-5">
                   <button
                     onClick={() => toggleAction(today, a.id, a.points)}
                     aria-label={on ? `Uncheck ${a.title}` : `Check ${a.title}`}
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-2 transition-all duration-300 ${
-                      on ? "scale-105 border-garnet bg-garnet text-cream" : "border-ink/20 hover:border-ink"
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300 ${
+                      on ? "scale-105 border-garnet bg-garnet text-cream" : "border-ink/20 hover:border-garnet"
                     }`}
                   >
                     {on && <Check />}
                   </button>
-                  <button onClick={() => setOpen(isOpen ? null : a.id)} className="flex flex-1 items-center justify-between gap-4 text-left">
-                    <span>
-                      <span className={`block text-[17px] transition-colors ${on ? "text-ink/40 line-through decoration-ink/30" : ""}`}>{a.title}</span>
-                      <span className="mt-0.5 block text-[12px] text-ink/45">
-                        {a.source} · {abilityName(a.ability)} · +{a.points} pts
+                  <button onClick={() => setOpen(isOpen ? null : a.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left md:gap-4">
+                    <span
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] md:h-14 md:w-14 md:rounded-[18px] transition-colors ${
+                        on ? "bg-garnet text-cream" : "bg-garnet/[0.09] text-garnet"
+                      }`}
+                    >
+                      <Icon size={22} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[12px] text-ink/45 md:text-[13px]">{a.source}</span>
+                      <span className={`block text-[15px] font-medium leading-snug transition-colors md:text-[17px] ${on ? "text-ink/40 line-through decoration-ink/30" : ""}`}>
+                        {a.title}
                       </span>
                     </span>
-                    <motion.svg
-                      animate={{ rotate: isOpen ? 180 : 0 }}
-                      viewBox="0 0 20 20"
-                      width="18"
-                      height="18"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      className="shrink-0 text-ink/35"
-                    >
-                      <path d="M5 8l5 5 5-5" />
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className={`font-display text-[18px] leading-none md:text-[22px] ${on ? "text-garnet" : ""}`}>+{a.points}</span>
+                      <span className="hidden h-3 w-3 rounded-full bg-garnet md:block" />
+                    </span>
+                    <motion.svg animate={{ rotate: isOpen ? 90 : 0 }} viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="hidden shrink-0 text-ink/30 md:block">
+                      <path d="M8 5l5 5-5 5" />
                     </motion.svg>
                   </button>
                 </div>
@@ -133,11 +174,12 @@ export default function Home() {
                       transition={{ duration: 0.3, ease }}
                       className="overflow-hidden"
                     >
-                      <div className="ml-[76px] mr-6 border-t border-ink/[0.07] pb-6 pt-4">
+                      <div className="mx-5 border-t border-ink/[0.07] pb-6 pt-4 md:ml-[124px]">
                         <p className="text-[12px] uppercase tracking-[0.14em] text-garnet">Why it helps</p>
                         <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink/70">{a.why}</p>
                         <div className="mt-4 flex flex-wrap items-center gap-3">
-                          <span className="rounded-full border border-ink/12 px-3 py-1 text-[12px]">{a.effect}</span>
+                          <span className="rounded-full bg-garnet/[0.08] px-3 py-1 text-[12px] text-garnet">{a.effect}</span>
+                          <span className="text-[12px] text-ink/40">{abilityName(a.ability)}</span>
                           {a.href && (
                             <Link href={a.href} className="flex items-center gap-1.5 text-[13px] font-medium text-ink hover:text-garnet">
                               Do it now <Arrow />
@@ -152,18 +194,11 @@ export default function Home() {
             );
           })}
         </div>
-        <AnimatePresence>
-          {allDone && (
-            <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-5 text-center font-display text-[22px]">
-              All done for today. Your brain thanks you.
-            </motion.p>
-          )}
-        </AnimatePresence>
       </section>
 
       {/* More training */}
-      <section className="mt-16">
-        <Link href="/train" className="group flex items-center justify-between rounded-[24px] bg-ink px-8 py-8 text-cream transition-colors hover:bg-ink/90">
+      <section className="mt-10">
+        <Link href="/train" className="group flex items-center justify-between rounded-[28px] bg-ink px-8 py-8 text-cream transition-colors hover:bg-ink/90">
           <div>
             <p className="text-[12px] uppercase tracking-[0.16em] text-cream/40">Want to do more today?</p>
             <p className="mt-2 font-display text-[30px] leading-tight">Train for 3 minutes</p>

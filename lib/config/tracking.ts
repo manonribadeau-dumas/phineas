@@ -40,6 +40,7 @@ export interface DailyAction {
   id: string;
   title: string;
   source: string; // what triggered it, shown under the title
+  icon: "calendar" | "moon" | "book"; // rounded icon on the card
   ability: string; // ability id from battery.ts, or "lifestyle"
   why: string; // shown when the person opens the action
   effect: string; // short measurable effect
@@ -51,6 +52,7 @@ export interface DailyAction {
 export const actionPool: DailyAction[] = [
   {
     id: "meetings_afternoon",
+    icon: "calendar",
     title: "Reorganise next week's meetings",
     source: "From your calendar",
     ability: "attention",
@@ -60,6 +62,7 @@ export const actionPool: DailyAction[] = [
   },
   {
     id: "sleep_midnight",
+    icon: "moon",
     title: "Be asleep before midnight tonight",
     source: "Conference tomorrow",
     ability: "working_memory",
@@ -69,6 +72,7 @@ export const actionPool: DailyAction[] = [
   },
   {
     id: "read_50",
+    icon: "book",
     title: "Read 50 pages of a book without stopping",
     source: "From your check-up",
     ability: "attention",
