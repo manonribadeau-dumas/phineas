@@ -13,7 +13,7 @@ const tabs = [
 
 export function displayName(email?: string): string {
   const raw = (email ?? "").split("@")[0];
-  if (!raw || raw === "you") return "Alex";
+  if (!raw || raw === "you") return "Thomas";
   const first = raw.split(/[._-]/)[0];
   return first[0].toUpperCase() + first.slice(1);
 }
