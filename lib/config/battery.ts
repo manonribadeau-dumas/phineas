@@ -19,6 +19,14 @@ export interface Ability {
   tests: CognitiveTest[];
 }
 
+// Questionnaire difficulty (diff_domain) -> ability it points to.
+export const domainToAbility: Record<string, string> = {
+  attention: "attention",
+  memory: "working_memory",
+  organisation: "flexibility",
+  slowness: "speed",
+};
+
 export const abilities: Ability[] = [
   {
     id: "attention",
@@ -60,7 +68,7 @@ export const abilities: Ability[] = [
         name: "Digit span",
         description: "Repeat sequences of growing length, forwards and backwards.",
         minutes: 6,
-        agentIntro: "I'll read out a few digits. Repeat them back to me. Then we'll try them backwards.",
+        agentIntro: "Digits will appear one by one. Type them back in the same order. The sequence gets longer each time.",
       },
     ],
   },
@@ -95,7 +103,7 @@ export const abilities: Ability[] = [
         name: "Stroop",
         description: "Name the ink colour, not the word.",
         minutes: 6,
-        agentIntro: "Words will appear in different shades. Tell me the shade, not the word. Your brain will want to read: resist it.",
+        agentIntro: "Colour words will appear in different inks. Click the colour of the ink, not the word. Your brain will want to read: resist it.",
       },
       {
         id: "gonogo",
@@ -123,7 +131,7 @@ export const abilities: Ability[] = [
         name: "Reaction time",
         description: "React to a signal as fast as possible.",
         minutes: 4,
-        agentIntro: "Simple one to finish: click the moment the circle appears.",
+        agentIntro: "Simple one to finish: click the moment the circle turns red. Five times.",
       },
     ],
   },
@@ -146,33 +154,20 @@ export interface AddOn {
   minutes: number;
 }
 
-export const addOns: AddOn[] = [
-  {
-    id: "eeg",
-    name: "At-home EEG headset",
-    description: "Delivered to your door. Records brain activity during the tests for a deeper read.",
-    price: 190,
-    minutes: 10,
-  },
-  {
-    id: "eyetracking",
-    name: "Eye-tracking glasses",
-    description: "Measures where and how long you look. Sharpens the attention results.",
-    price: 120,
-    minutes: 5,
-  },
-];
+// No paid add-on for now (EEG headset and eye-tracking removed on 12/12).
+export const addOns: AddOn[] = [];
 
 // Mock engine: picks tests from goals and self-reported difficulties.
 export function recommendTests(answers: Answers): string[] {
-  const goals = Array.isArray(answers.goals) ? answers.goals : [];
-  const low = (id: string) => typeof answers[id] === "number" && (answers[id] as number) <= 3;
+  const domains = Array.isArray(answers.diff_domain) ? answers.diff_domain : [];
+  const peak = answers.goal_type !== "i_have_a_difficulty_i_want_to_understand";
+  const anxious = typeof answers.anxiety === "number" && answers.anxiety >= 5;
   const picked = new Set<string>(["cpt", "nback", "reaction"]);
-  if (low("focus") || goals.includes("focus")) picked.add("selective");
-  if (low("memory") || goals.includes("memory")) picked.add("span");
-  if (low("flexibility") || goals.includes("decision_making")) picked.add("switching");
-  if (goals.includes("stress_resilience") || goals.includes("decision_making")) picked.add("stroop");
-  if (goals.includes("energy") || goals.includes("long_term_brain_health")) picked.add("symbols");
+  if (domains.includes("attention")) picked.add("selective");
+  if (domains.includes("memory")) picked.add("span");
+  if (domains.includes("organisation") || peak) picked.add("switching");
+  if (anxious || peak) picked.add("stroop");
+  if (domains.includes("slowness")) picked.add("symbols");
   // Every ability gets at least one test.
   for (const ability of abilities) {
     if (!ability.tests.some((t) => picked.has(t.id))) picked.add(ability.tests[0].id);

@@ -22,8 +22,10 @@ export default function Auth() {
   const go = (provider: "email" | "google") => {
     const user = { email: provider === "google" ? "you@gmail.com" : email || "you@company.com", provider };
     signIn(user);
+    // Past the questionnaire (analysis, booking, session, member): resume. Otherwise: analysis.
     const next = resumeTarget({ ...useStore.getState(), user, onboarded });
-    router.push(next?.href ?? "/welcome");
+    const pastQuestionnaire = next && next.href !== "/questionnaire" && next.href !== "/welcome";
+    router.push(pastQuestionnaire ? next.href : "/analysis");
   };
 
   return (
@@ -34,9 +36,9 @@ export default function Auth() {
         </Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-16">
           <h1 className="font-display text-[44px] leading-[1.05] tracking-[-0.01em]">
-            {mode === "signup" ? "Create your space." : "Welcome back."}
+            {mode === "signup" ? "Save your profile." : "Welcome back."}
           </h1>
-          <p className="mt-3 text-[15px] text-ink/55">It takes ten seconds. Your answers stay private.</p>
+          <p className="mt-3 text-[15px] text-ink/55">Log in to save your profile. It takes ten seconds, and your answers stay private.</p>
 
           <button
             onClick={() => go("google")}
@@ -93,7 +95,7 @@ export default function Auth() {
           “{goal.trim() || "What do you want to know about your brain?"}”
         </blockquote>
         <p className="mt-6 max-w-sm text-[14px] leading-relaxed text-cream/55">
-          We kept it. It will shape your questionnaire and your test battery.
+          We kept it, with your answers. Together they shape your test battery.
         </p>
       </section>
     </main>

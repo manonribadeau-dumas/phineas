@@ -27,7 +27,7 @@ export default function Landing() {
       ref.current?.focus();
       return;
     }
-    router.push("/auth");
+    router.push("/welcome");
   };
 
   return (
