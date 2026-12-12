@@ -18,6 +18,7 @@ import {
   recommendations,
   referenceGroup,
   strengths,
+  tailoredPath,
   testResults,
   watchPoints,
 } from "@/lib/config/results";
@@ -55,9 +56,10 @@ export default function Results() {
           </Link>
           <div className="hidden items-center gap-6 text-[13px] text-ink/50 md:flex">
             <a href="#answer" className="hover:text-ink">Your answer</a>
-            <a href="#profile" className="hover:text-ink">Profile</a>
-            <a href="#details" className="hover:text-ink">Details</a>
-            <a href="#daily" className="hover:text-ink">Daily</a>
+            <a href="#profile" className="hover:text-ink">By ability</a>
+            <a href="#strengths" className="hover:text-ink">Strengths</a>
+            <a href="#work-on" className="hover:text-ink">To work on</a>
+            <a href="#path" className="hover:text-ink">Your path</a>
             <Link href={member ? "/home" : "/space"} className="text-ink">{member ? "My app" : "My space"}</Link>
           </div>
         </div>
@@ -92,7 +94,7 @@ export default function Results() {
       <section id="profile" className="bg-ink text-cream">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-24 md:grid-cols-[1fr_1.1fr] md:px-10">
           <motion.div {...reveal}>
-            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-cream/40">Your cognitive profile</p>
+            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-cream/40">By ability</p>
             <h2 className="mt-5 font-display text-[44px] leading-[1.06] md:text-[60px]">{profileHeadline}</h2>
             <p className="mt-6 max-w-md text-[16px] font-light leading-relaxed text-cream/65">{profileText}</p>
             <ul className="mt-10 space-y-4">
@@ -126,52 +128,50 @@ export default function Results() {
         </div>
       </section>
 
-      {/* 3. Strengths and watch points */}
-      <section className="mx-auto max-w-6xl px-6 py-24 md:px-10">
-        <div className="grid gap-4 md:grid-cols-2">
-          <motion.div {...reveal} className="rounded-[24px] border border-ink/[0.09] p-8">
-            <Eyebrow>Your strengths</Eyebrow>
-            <div className="mt-6 space-y-7">
-              {strengths.map((s) => (
-                <div key={s.title}>
-                  <h3 className="flex items-center gap-3 font-display text-[26px]">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-cream">
-                      <Check />
-                    </span>
-                    {s.title}
-                  </h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-ink/60">{s.text}</p>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-          <motion.div {...reveal} className="rounded-[24px] border border-ink/[0.09] p-8">
-            <Eyebrow>To watch</Eyebrow>
-            <div className="mt-6 space-y-7">
-              {watchPoints.map((s) => (
-                <div key={s.title}>
-                  <h3 className="flex items-center gap-3 font-display text-[26px]">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full border border-garnet">
-                      <span className="h-2 w-2 rounded-full bg-garnet" />
-                    </span>
-                    {s.title}
-                  </h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-ink/60">{s.text}</p>
-                </div>
-              ))}
-            </div>
-          </motion.div>
+      {/* 3. Your strengths */}
+      <section id="strengths" className="mx-auto max-w-6xl px-6 pt-24 md:px-10">
+        <Eyebrow>Your strengths</Eyebrow>
+        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">What already works for you.</h2>
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          {strengths.map((st) => (
+            <motion.div key={st.title} {...reveal} className="rounded-[24px] bg-ink p-8 text-cream">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-cream text-ink">
+                <Check />
+              </span>
+              <h3 className="mt-6 font-display text-[30px]">{st.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-cream/65">{st.text}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. What we can work on */}
+      <section id="work-on" className="mx-auto max-w-6xl px-6 py-24 md:px-10">
+        <Eyebrow>What we can work on</Eyebrow>
+        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">Where you have the most to gain.</h2>
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          {watchPoints.map((w) => (
+            <motion.div key={w.title} {...reveal} className="rounded-[24px] border border-ink/[0.09] p-8">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-garnet">
+                <span className="h-2 w-2 rounded-full bg-garnet" />
+              </span>
+              <h3 className="mt-6 font-display text-[30px]">{w.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-ink/60">{w.text}</p>
+            </motion.div>
+          ))}
         </div>
         <p className="mt-6 text-[13px] text-ink/45">
           Nothing in your results suggests a decline. What we see reacts to your current load, and can be trained.
         </p>
-      </section>
 
-      {/* 4. Detailed results */}
-      <section id="details" className="mx-auto max-w-6xl px-6 pb-24 md:px-10">
-        <Eyebrow>In detail</Eyebrow>
-        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">Each test, against the norm and your context.</h2>
-        <p className="mt-4 max-w-xl text-[15px] text-ink/55">Norms: {referenceGroup}. The marked band is the typical range for your peers.</p>
+        {/* Per-test detail, folded */}
+        <details className="group mt-12 rounded-[24px] border border-ink/[0.09] p-6">
+          <summary className="flex cursor-pointer list-none items-center justify-between font-display text-[22px]">
+            Each test, against the norm and your context
+            <span className="text-[14px] text-ink/40 group-open:hidden">Show</span>
+            <span className="hidden text-[14px] text-ink/40 group-open:inline">Hide</span>
+          </summary>
+          <p className="mt-4 max-w-xl text-[15px] text-ink/55">Norms: {referenceGroup}. The marked band is the typical range for your peers.</p>
 
         <div className="mt-10 grid gap-3 rounded-[24px] border border-ink/[0.09] p-6 md:grid-cols-4">
           {contextFactors.map((f) => (
@@ -233,13 +233,29 @@ export default function Results() {
             );
           })}
         </div>
-      </section>
+        </details>
 
-      {/* 5. Daily recommendations */}
-      <section id="daily" className="mx-auto max-w-6xl px-6 pb-28 md:px-10">
-        <Eyebrow>Your day, tuned</Eyebrow>
-        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">Six small changes, in order of impact.</h2>
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
+      </section>
+      {/* 5. Your tailored path */}
+      <section id="path" className="mx-auto max-w-6xl px-6 pb-28 md:px-10">
+        <Eyebrow>Your tailored path</Eyebrow>
+        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">The next six weeks, built for you.</h2>
+        <ol className="mt-12 grid gap-4 md:grid-cols-4">
+          {tailoredPath.map((st, i) => (
+            <motion.li
+              key={st.title}
+              {...reveal}
+              transition={{ ...reveal.transition, delay: i * 0.06 }}
+              className={`flex flex-col rounded-[22px] p-7 ${i === 0 ? "bg-garnet text-cream" : "border border-ink/[0.09]"}`}
+            >
+              <span className={`text-[12px] uppercase tracking-[0.16em] ${i === 0 ? "text-cream/70" : "text-garnet"}`}>{st.when}</span>
+              <h3 className="mt-6 font-display text-[24px] leading-tight">{st.title}</h3>
+              <p className={`mt-3 text-[14px] leading-relaxed ${i === 0 ? "text-cream/80" : "text-ink/60"}`}>{st.text}</p>
+            </motion.li>
+          ))}
+        </ol>
+        <h3 className="mt-16 font-display text-[28px]">And every day, six small changes in order of impact.</h3>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
           {recommendations.map((r, i) => (
             <motion.div
               key={r.title}

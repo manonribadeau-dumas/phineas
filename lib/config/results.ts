@@ -182,6 +182,14 @@ export const recommendations = [
   { when: "Weekly", title: "Two sessions of cardio", text: "Regular exercise is the best-documented protection for long-term brain health." },
 ];
 
+// 5b. Tailored path: the next weeks, built from what we can work on.
+export const tailoredPath = [
+  { when: "Weeks 1–2", title: "Sleep first", text: "Two more nights of 7 h a week. Your watch or a 30-second morning voice note tracks it." },
+  { when: "Weeks 3–4", title: "Attention that lasts", text: "5-minute focus games each morning, with longer blocks as your attention holds." },
+  { when: "Weeks 5–6", title: "Memory under load", text: "Encoding rituals between meetings and n-back training, 3 times a week." },
+  { when: "Month 6", title: "Your re-test", text: "Same battery, same conditions. We compare, and adjust the path." },
+];
+
 // 6. Subscription offer.
 export const membership = {
   name: "Phineas Membership",
