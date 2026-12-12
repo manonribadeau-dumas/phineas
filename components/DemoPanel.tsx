@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { useTrack } from "@/lib/trackStore";
 import { demoAnswers, demoGoal } from "@/lib/config/mockdata";
@@ -33,6 +34,7 @@ export default function DemoPanel() {
   const router = useRouter();
   const s = useStore();
   const resetTrack = useTrack((t) => t.resetTrack);
+  const [video, setVideo] = useState(false);
 
   const fill = () => {
     if (!s.goal) s.setGoal(demoGoal);
@@ -49,6 +51,19 @@ export default function DemoPanel() {
 
   return (
     <div className="fixed bottom-24 right-5 z-50 md:bottom-5 flex flex-col items-end font-sans">
+      {video && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/90 p-4 md:p-10" onClick={() => setVideo(false)}>
+          <div className="relative w-full max-w-6xl" onClick={(e) => e.stopPropagation()}>
+            <video src="/demo/thomas.mp4" autoPlay controls playsInline className="w-full rounded-[16px] shadow-2xl" />
+            <button
+              onClick={() => setVideo(false)}
+              className="absolute -top-10 right-0 text-[13px] text-cream/70 hover:text-cream"
+            >
+              Close ✕
+            </button>
+          </div>
+        </div>
+      )}
       <AnimatePresence>
         {s.demoOpen && (
           <motion.div
@@ -59,6 +74,13 @@ export default function DemoPanel() {
             className="mb-3 w-[280px] rounded-[20px] bg-ink p-5 text-cream"
           >
             <p className="text-[11px] uppercase tracking-[0.18em] text-cream/45">Demo controls</p>
+
+            <button
+              onClick={() => setVideo(true)}
+              className="mt-4 w-full rounded-full bg-cream py-2.5 text-[13px] font-medium text-ink hover:bg-white"
+            >
+              ▶ Demo Thomas (video)
+            </button>
 
             <p className="mt-4 text-[13px] text-cream/70">Medical screening outcome</p>
             <div className="mt-2 grid grid-cols-3 gap-1 rounded-full bg-cream/10 p-1">

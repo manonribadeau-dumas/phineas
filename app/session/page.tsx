@@ -45,12 +45,12 @@ export default function Session() {
   useEffect(() => {
     if (speaking) return;
     let t: ReturnType<typeof setTimeout> | undefined;
-    if (phase.kind === "intro" && phase.line < agent.greeting.length - 1) t = setTimeout(() => setPhase({ kind: "intro", line: phase.line + 1 }), 1400);
-    if (phase.kind === "end" && phase.line < agent.closing.length - 1) t = setTimeout(() => setPhase({ kind: "end", line: phase.line + 1 }), 1400);
+    if (phase.kind === "intro" && phase.line < agent.greeting.length - 1) t = setTimeout(() => setPhase({ kind: "intro", line: phase.line + 1 }), 3200);
+    if (phase.kind === "end" && phase.line < agent.closing.length - 1) t = setTimeout(() => setPhase({ kind: "end", line: phase.line + 1 }), 3200);
     if (phase.kind === "test" && phase.stage === "done")
       t = setTimeout(
         () => setPhase(phase.index + 1 < tests.length ? { kind: "test", index: phase.index + 1, stage: "brief" } : { kind: "end", line: 0 }),
-        1500,
+        3000,
       );
     return () => clearTimeout(t);
   }, [speaking, phase, tests.length]);
@@ -172,7 +172,7 @@ export default function Session() {
               );
             })}
           </ol>
-          <p className="mt-8 text-[12px] leading-relaxed text-cream/35">Demo: Stroop, digit span and reaction time are playable. The others are compressed to {agent.demoTestSeconds} seconds.</p>
+          <p className="mt-8 text-[12px] leading-relaxed text-cream/35">Demo: word list, Stroop, digit span and reaction time are playable. The others are compressed to {agent.demoTestSeconds} seconds.</p>
         </aside>
       </div>
     </main>
@@ -183,7 +183,7 @@ function useSpeaking(text: string) {
   const [doneFor, setDoneFor] = useState("");
   useEffect(() => {
     if (!text) return;
-    const t = setTimeout(() => setDoneFor(text), Math.min(2500, 700 + text.length * 12));
+    const t = setTimeout(() => setDoneFor(text), Math.min(7000, 1800 + text.length * 40));
     return () => clearTimeout(t);
   }, [text]);
   return Boolean(text) && doneFor !== text;

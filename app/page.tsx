@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Logo, { LogoMark } from "@/components/Logo";
 import { Arrow, Eyebrow } from "@/components/ui";
 import { brand, landing } from "@/lib/config/mockdata";
@@ -13,13 +13,24 @@ import { useTrack } from "@/lib/trackStore";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
+// Demo (hackathon): opening the landing page restarts the whole journey from scratch
+// (questionnaire, tests, results). Set to false to keep progress between visits.
+const FRESH_START = true;
+
 export default function Landing() {
   const router = useRouter();
   const goal = useStore((s) => s.goal);
   const setGoal = useStore((s) => s.setGoal);
   const onboarded = useTrack((t) => t.onboarded);
+  const user = useStore((s) => s.user);
   const resume = resumeTarget({ ...useStore(), onboarded });
   const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!FRESH_START) return;
+    useStore.getState().reset();
+    useTrack.getState().resetTrack();
+  }, []);
 
   const submit = () => {
     if (!goal.trim()) {
@@ -40,13 +51,14 @@ export default function Landing() {
           <a href="#trust" className="hidden hover:text-ink md:inline">
             Privacy
           </a>
-          <Link href={resume ? (onboarded ? "/home" : "/space") : "/auth"} className="text-ink hover:text-garnet">
-            {resume ? (onboarded ? "My app" : "My space") : "Sign in"}
+          <Link href={user && resume ? resume.href : "/auth"} className="text-ink hover:text-garnet">
+            Sign in
           </Link>
         </div>
       </nav>
 
-      {resume && (
+      {/* Members go through Sign in; the banner is for a check-up still in progress. */}
+      {resume && !onboarded && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-6xl px-6 md:px-10">
           <Link
             href={resume.href}

@@ -279,13 +279,14 @@ export default function Results() {
             <p className="mt-8 text-[12px] font-medium uppercase tracking-[0.18em] text-cream/40">{membership.name}</p>
             <h2 className="mt-4 font-display text-[44px] leading-[1.06] md:text-[60px]">{membership.pitch}</h2>
             <p className="mt-5 max-w-md text-[16px] font-light leading-relaxed text-cream/60">
-              One test is a photo. Your brain changes with your sleep, your load and your season. Follow it, and see what really works for you.
+              {membership.science}
             </p>
           </motion.div>
           <motion.div {...reveal} className="rounded-[24px] bg-cream p-8 text-ink">
-            <p className="flex items-baseline gap-1">
+            <span className="inline-block rounded-full bg-garnet px-4 py-1.5 text-[12px] font-medium text-cream">{membership.offer}</span>
+            <p className="mt-5 flex items-baseline gap-1">
               <span className="font-display text-[56px] leading-none">€{membership.price}</span>
-              <span className="text-[14px] text-ink/50">/ {membership.period}</span>
+              <span className="text-[14px] text-ink/50">/ {membership.period}, after your free month</span>
             </p>
             <ul className="mt-7 space-y-3">
               {membership.features.map((f) => (

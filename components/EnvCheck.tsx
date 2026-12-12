@@ -8,6 +8,7 @@ import { Arrow, Button, Check } from "@/components/ui";
 export default function EnvCheck({ onReady }: { onReady: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [on, setOn] = useState(false);
   const [level, setLevel] = useState(0);
   const [lux, setLux] = useState(0);
@@ -18,6 +19,8 @@ export default function EnvCheck({ onReady }: { onReady: () => void }) {
     let ctx: AudioContext | null = null;
     let raf = 0;
     let cancelled = false;
+    // Nothing is requested until the person clicks "Turn on camera and microphone".
+    if (attempt === 0) return;
     (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
@@ -25,6 +28,7 @@ export default function EnvCheck({ onReady }: { onReady: () => void }) {
         if (video.current) video.current.srcObject = stream;
         setOn(true);
         ctx = new AudioContext();
+        void ctx.resume();
         const analyser = ctx.createAnalyser();
         ctx.createMediaStreamSource(stream).connect(analyser);
         const buf = new Uint8Array(1024);
@@ -58,10 +62,10 @@ export default function EnvCheck({ onReady }: { onReady: () => void }) {
       ctx?.close();
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [attempt]);
 
   const checks = [
-    { id: "cam", label: "Camera on", ok: on, info: on ? "Face well framed" : (error ?? "Waiting for permission") },
+    { id: "cam", label: "Camera on", ok: on, info: on ? "Face well framed" : (error ? "Blocked by the browser" : "Not on yet") },
     { id: "light", label: "Enough light", ok: on && lux > 60, info: on ? `Brightness ${Math.round(lux)}/255` : "-" },
     { id: "noise", label: "Quiet room", ok: on && level < 25, info: on ? `Background noise ${Math.round(level)}/100` : "-" },
     { id: "notif", label: "Notifications off", ok: !!manual.notif, manual: true, info: "Phone on do not disturb" },
@@ -80,9 +84,26 @@ export default function EnvCheck({ onReady }: { onReady: () => void }) {
         <div className="relative aspect-video">
           <video ref={video} autoPlay playsInline muted className="h-full w-full -scale-x-100 object-cover" />
           {!on && (
-            <p className="absolute inset-0 grid place-items-center text-[13px] text-cream/50">
-              {error ? `Camera unavailable: ${error}` : "Allow camera and microphone"}
-            </p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
+              {attempt === 0 || error ? (
+                <button
+                  onClick={() => {
+                    setError(null);
+                    setAttempt((n) => n + 1);
+                  }}
+                  className="rounded-full bg-cream px-6 py-3 text-[15px] font-medium text-ink hover:bg-white"
+                >
+                  {error ? "Try again" : "Turn on camera and microphone"}
+                </button>
+              ) : (
+                <p className="text-[14px] text-cream/70">Click “Allow” in the browser pop-up.</p>
+              )}
+              {error && (
+                <p className="max-w-sm text-[12px] text-cream/50">
+                  Blocked by the browser: click the camera icon in the address bar, allow camera and microphone, then try again.
+                </p>
+              )}
+            </div>
           )}
           {on && <div className="pointer-events-none absolute left-1/2 top-1/2 h-3/4 w-1/3 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-dashed border-cream/50" />}
         </div>
@@ -121,8 +142,8 @@ export default function EnvCheck({ onReady }: { onReady: () => void }) {
             Start the session <Arrow />
           </Button>
           {!allOk && (
-            <button onClick={onReady} className="text-[12px] text-cream/40 underline underline-offset-4 hover:text-cream">
-              Skip (demo)
+            <button onClick={onReady} className="rounded-full border border-cream/20 px-4 py-2 text-[13px] text-cream/70 hover:border-cream hover:text-cream">
+              Continue without camera (demo)
             </button>
           )}
         </div>

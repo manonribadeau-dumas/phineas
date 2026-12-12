@@ -48,7 +48,7 @@ export const blockIntros: Record<BlockId, { title: string; text?: string }> = {
     text: "They are standard (C-SSRS, past month) and help us make sure this programme is right for you. Your answers stay private.",
   },
   goal: { title: "What brings you here?" },
-  quick: { title: "Right now.", text: "A quick check-in, so we can read your results in context." },
+  quick: { title: "A few questions to get to know you better.", text: "So we can personalise your cognitive path." },
 };
 
 const o = (...labels: string[]): Option[] =>
@@ -113,7 +113,7 @@ export const questions: Question[] = [
     type: "multi",
     title: "Any personal medical history?",
     subtitle: "Select all that apply.",
-    options: o("Neurological", "Psychiatric", "Cardiological", "Pulmonary", "None"),
+    options: o("Neurological", "Psychiatric", "Cardiological", "Pulmonary", "Other", "None"),
   },
   {
     id: "history_personal_details",
@@ -131,7 +131,15 @@ export const questions: Question[] = [
     type: "multi",
     title: "Any medical history in your close family?",
     subtitle: "Parents, brothers and sisters.",
-    options: o("Alzheimer's disease or other dementia", "Stroke", "Parkinson's disease", "Psychiatric conditions", "Heart disease", "None"),
+    options: o(
+      "Alzheimer's disease or other dementia",
+      "Stroke",
+      "Parkinson's disease",
+      "Psychiatric conditions",
+      "Heart disease",
+      "Other",
+      "None",
+    ),
   },
   {
     id: "treatments",

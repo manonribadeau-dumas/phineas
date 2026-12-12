@@ -11,7 +11,7 @@ npm run dev        # http://localhost:3100
 
 `/` landing → `/auth` mock sign-in → `/welcome` → `/questionnaire` → `/analysis` → `/consult` (if a red flag) or `/battery` → `/booking` → `/session` (AI agent) → `/done` → `/space` (personal space) → `/results`
 
-Tracking app (after the results, "Start my 30-day free trial"): `/onboarding` (calendar + wearables) → `/home` · `/journal` · `/train` (+ `/train/<game>`) · `/profile`
+Tracking app (after the results, "Start my free month"): `/onboarding` (calendar + wearables) → `/home` · `/journal` · `/train` (+ `/train/<game>`) · `/profile`
 
 ## Edit the content: `lib/config/`
 
