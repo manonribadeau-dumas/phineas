@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTrack } from "@/lib/trackStore";
 import Logo, { LogoMark } from "@/components/Logo";
 import Radar from "@/components/Radar";
+import Brain3D from "@/components/Brain3D";
 import { Arrow, Button, Check, Eyebrow } from "@/components/ui";
 import { abilities, recommendTests } from "@/lib/config/battery";
 import {
@@ -55,115 +56,154 @@ export default function Results() {
             <Logo />
           </Link>
           <div className="hidden items-center gap-6 text-[13px] text-ink/50 md:flex">
-            <a href="#answer" className="hover:text-ink">Your answer</a>
-            <a href="#profile" className="hover:text-ink">By ability</a>
-            <a href="#strengths" className="hover:text-ink">Strengths</a>
-            <a href="#work-on" className="hover:text-ink">To work on</a>
-            <a href="#path" className="hover:text-ink">Your path</a>
+            <a href="#profile" className="hover:text-ink">Panorama</a>
+            <a href="#strengths" className="hover:text-ink">Strengths and weaknesses</a>
+            <a href="#path" className="hover:text-ink">Action plan</a>
             <Link href={member ? "/home" : "/space"} className="text-ink">{member ? "My app" : "My space"}</Link>
           </div>
         </div>
       </nav>
 
-      {/* 1. Answer to your question */}
-      <section id="answer" className="mx-auto max-w-6xl px-6 pb-24 pt-16 md:px-10">
-        <Eyebrow>Your results · {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</Eyebrow>
-        {goal && (
-          <p className="mt-8 max-w-3xl font-display text-[22px] leading-snug text-ink/45">
-            You asked: “{goal}”
-          </p>
-        )}
-        <motion.h1
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, ease }}
-          className="mt-4 max-w-4xl font-display text-[46px] leading-[1.04] tracking-[-0.015em] md:text-[76px]"
+      {/* 1. Hero: panorama + rotating brain */}
+      <section id="answer" className="mx-auto grid max-w-6xl items-center gap-10 px-6 pb-20 pt-12 md:grid-cols-[1.1fr_1fr] md:px-10">
+        <div>
+          <Eyebrow>Your results · {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</Eyebrow>
+          <motion.h1
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease }}
+            className="mt-6 font-display text-[44px] leading-[1.04] tracking-[-0.015em] md:text-[64px]"
+          >
+            A panorama of your cognitive abilities.
+          </motion.h1>
+          <p className="mt-5 text-[18px] font-light leading-relaxed text-ink/60">Your strengths, your weaknesses, and your action plan.</p>
+          <ol className="mt-8 flex flex-wrap gap-2 text-[13px]">
+            {[
+              ["#profile", "1. Panorama"],
+              ["#strengths", "2. Strengths and weaknesses"],
+              ["#path", "3. Action plan"],
+            ].map(([h, l]) => (
+              <li key={h}>
+                <a href={h} className="block rounded-full border border-ink/15 px-4 py-2 hover:border-ink">
+                  {l}
+                </a>
+              </li>
+            ))}
+          </ol>
+          {goal && (
+            <div className="mt-10 rounded-[20px] bg-ink/[0.04] p-6">
+              <p className="text-[12px] uppercase tracking-[0.16em] text-ink/40">You asked</p>
+              <p className="mt-2 font-display text-[19px] leading-snug text-ink/70">“{goal}”</p>
+              <p className="mt-4 font-display text-[26px] leading-tight">{answer.headline}</p>
+              <p className="mt-2 text-[15px] leading-relaxed text-ink/60">{answer.body[0]}</p>
+            </div>
+          )}
+        </div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1, ease }}
+          className="relative flex aspect-square flex-col overflow-hidden rounded-[28px] bg-ink p-6 text-cream"
         >
-          {answer.headline}
-        </motion.h1>
-        <div className="mt-10 grid max-w-4xl gap-6 md:grid-cols-2">
-          {answer.body.map((p) => (
-            <p key={p} className="text-[17px] font-light leading-relaxed text-ink/70">
-              {p}
-            </p>
-          ))}
+          <div className="flex items-center justify-between">
+            <p className="text-[12px] uppercase tracking-[0.2em] text-cream/60">{profileHeadline}</p>
+            <LogoMark variant="onBlack" size={26} />
+          </div>
+          <div className="relative flex-1">
+            <Brain3D />
+          </div>
+          <p className="text-[12px] text-cream/40">Symbolic illustration. Your results are not linked to specific brain regions.</p>
+        </motion.div>
+      </section>
+
+      {/* 2. Panorama of abilities */}
+      <section id="profile" className="bg-ink text-cream">
+        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 md:grid-cols-[1fr_1.15fr] md:px-10">
+          <motion.div {...reveal}>
+            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-cream/40">1 · Panorama of your abilities</p>
+            <h2 className="mt-5 font-display text-[42px] leading-[1.06] md:text-[56px]">{profileHeadline}</h2>
+            <p className="mt-6 max-w-md text-[16px] font-light leading-relaxed text-cream/65">{profileText}</p>
+            <div className="mt-10 flex justify-center rounded-[24px] bg-cream p-6">
+              <Radar axes={abilities.map((a) => ({ label: shortName[a.id], value: profile[a.id].percentile }))} />
+            </div>
+          </motion.div>
+          <motion.div {...reveal}>
+            {[
+              { label: "Where you’re at ease", list: abilities.filter((a) => profile[a.id].percentile >= 50) },
+              { label: "Where there’s room to grow", list: abilities.filter((a) => profile[a.id].percentile < 50) },
+            ].map((g) => (
+              <div key={g.label} className="mb-12">
+                <p className="border-b border-cream/10 pb-4 text-[12px] uppercase tracking-[0.2em] text-cream/50">{g.label}</p>
+                {[...g.list]
+                  .sort((x, y) => profile[y.id].percentile - profile[x.id].percentile)
+                  .map((a) => {
+                    const pc = profile[a.id].percentile;
+                    return (
+                      <div key={a.id} className="border-b border-cream/10 py-6">
+                        <div className="flex items-start justify-between">
+                          <h3 className="font-display text-[26px] leading-tight">{a.name}</h3>
+                          <p className="font-display text-[34px] leading-none">
+                            {pc}
+                            <sup className="ml-0.5 text-[12px] text-cream/50">{ordinal(pc)}</sup>
+                          </p>
+                        </div>
+                        <Segments value={pc} dark />
+                        <p className="mt-3 text-[14px] text-cream/65">{profile[a.id].summary}</p>
+                      </div>
+                    );
+                  })}
+              </div>
+            ))}
+            <p className="text-[12px] text-cream/40">Percentiles compared with {referenceGroup}. 50 is the peer median.</p>
+          </motion.div>
         </div>
       </section>
 
-      {/* 2. Cognitive profile */}
-      <section id="profile" className="bg-ink text-cream">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-24 md:grid-cols-[1fr_1.1fr] md:px-10">
-          <motion.div {...reveal}>
-            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-cream/40">By ability</p>
-            <h2 className="mt-5 font-display text-[44px] leading-[1.06] md:text-[60px]">{profileHeadline}</h2>
-            <p className="mt-6 max-w-md text-[16px] font-light leading-relaxed text-cream/65">{profileText}</p>
-            <ul className="mt-10 space-y-4">
-              {abilities.map((a) => {
-                const p = profile[a.id];
-                return (
-                  <li key={a.id}>
-                    <div className="flex items-baseline justify-between text-[14px]">
-                      <span>{a.name}</span>
-                      <span className="tabular-nums text-cream/50">{p.percentile}th percentile</span>
-                    </div>
-                    <div className="relative mt-2 h-[3px] rounded-full bg-cream/10">
-                      <motion.div
-                        className={`h-full rounded-full ${p.percentile >= 50 ? "bg-cream" : "bg-garnet"}`}
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${p.percentile}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 1, ease }}
-                      />
-                      <span className="absolute left-1/2 top-[-4px] h-[11px] w-px bg-cream/40" />
+      {/* 3. Strengths and weaknesses: three each */}
+      <section id="strengths" className="mx-auto max-w-6xl px-6 pt-24 md:px-10">
+        <Eyebrow>2 · Strengths and weaknesses</Eyebrow>
+        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">Three strengths, three things to work on.</h2>
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
+          {[
+            { title: "Your strengths", list: strengths, good: true },
+            { title: "Your weaknesses", list: watchPoints, good: false },
+          ].map((col) => (
+            <div key={col.title} className={`rounded-[28px] p-7 md:p-8 ${col.good ? "bg-ink text-cream" : "border-2 border-garnet/30 bg-garnet/[0.04]"}`}>
+              <div className="flex items-center gap-3">
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-[18px] ${col.good ? "bg-cream text-ink" : "bg-garnet text-cream"}`}
+                >
+                  {col.good ? <Check /> : "↑"}
+                </span>
+                <h3 className="font-display text-[30px]">{col.title}</h3>
+              </div>
+              <ol className="mt-8 space-y-7">
+                {col.list.map((pt, i) => (
+                  <li key={pt.title} className="flex gap-4">
+                    <span className={`font-display text-[28px] leading-none ${col.good ? "text-cream/30" : "text-garnet/40"}`}>{i + 1}</span>
+                    <div className="flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="font-display text-[22px] leading-tight">{pt.title}</p>
+                        <span className={`shrink-0 text-[13px] tabular-nums ${col.good ? "text-cream/60" : "text-garnet"}`}>
+                          {pt.percentile}
+                          {ordinal(pt.percentile)} percentile
+                        </span>
+                      </div>
+                      <Segments value={pt.percentile} dark={col.good} small />
+                      <p className={`mt-2 text-[14px] leading-relaxed ${col.good ? "text-cream/65" : "text-ink/65"}`}>{pt.text}</p>
                     </div>
                   </li>
-                );
-              })}
-            </ul>
-            <p className="mt-4 text-[12px] text-cream/35">Line = peer median. Compared with {referenceGroup}.</p>
-          </motion.div>
-          <motion.div {...reveal} className="flex justify-center rounded-[24px] bg-cream p-6 md:p-10">
-            <Radar axes={abilities.map((a) => ({ label: shortName[a.id], value: profile[a.id].percentile }))} />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* 3. Your strengths */}
-      <section id="strengths" className="mx-auto max-w-6xl px-6 pt-24 md:px-10">
-        <Eyebrow>Your strengths</Eyebrow>
-        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">What already works for you.</h2>
-        <div className="mt-10 grid gap-4 md:grid-cols-2">
-          {strengths.map((st) => (
-            <motion.div key={st.title} {...reveal} className="rounded-[24px] bg-ink p-8 text-cream">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-cream text-ink">
-                <Check />
-              </span>
-              <h3 className="mt-6 font-display text-[30px]">{st.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-cream/65">{st.text}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. What we can work on */}
-      <section id="work-on" className="mx-auto max-w-6xl px-6 py-24 md:px-10">
-        <Eyebrow>What we can work on</Eyebrow>
-        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">Where you have the most to gain.</h2>
-        <div className="mt-10 grid gap-4 md:grid-cols-2">
-          {watchPoints.map((w) => (
-            <motion.div key={w.title} {...reveal} className="rounded-[24px] border border-ink/[0.09] p-8">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-garnet">
-                <span className="h-2 w-2 rounded-full bg-garnet" />
-              </span>
-              <h3 className="mt-6 font-display text-[30px]">{w.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink/60">{w.text}</p>
-            </motion.div>
+                ))}
+              </ol>
+            </div>
           ))}
         </div>
         <p className="mt-6 text-[13px] text-ink/45">
-          Nothing in your results suggests a decline. What we see reacts to your current load, and can be trained.
+          Nothing in your results suggests a decline. Your weaknesses react to your current load, and can be trained.
         </p>
+      </section>
 
+      <section id="work-on" className="mx-auto max-w-6xl px-6 py-16 md:px-10">
         {/* Per-test detail, folded */}
         <details className="group mt-12 rounded-[24px] border border-ink/[0.09] p-6">
           <summary className="flex cursor-pointer list-none items-center justify-between font-display text-[22px]">
@@ -236,38 +276,53 @@ export default function Results() {
         </details>
 
       </section>
-      {/* 5. Your tailored path */}
+      {/* 5. Action plan */}
       <section id="path" className="mx-auto max-w-6xl px-6 pb-28 md:px-10">
-        <Eyebrow>Your tailored path</Eyebrow>
-        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">The next six weeks, built for you.</h2>
-        <ol className="mt-12 grid gap-4 md:grid-cols-4">
+        <Eyebrow>3 · Your action plan</Eyebrow>
+        <h2 className="mt-4 max-w-3xl font-display text-[40px] leading-[1.08] md:text-[54px]">Six weeks, one lever at a time.</h2>
+        <p className="mt-4 max-w-xl text-[15px] text-ink/55">Each step targets one of your weaknesses. You do two simple things, we track the effect.</p>
+        <ol className="relative mt-14 grid gap-5 md:grid-cols-4">
+          <span className="absolute left-0 right-0 top-[19px] hidden h-px bg-ink/15 md:block" />
           {tailoredPath.map((st, i) => (
-            <motion.li
-              key={st.title}
-              {...reveal}
-              transition={{ ...reveal.transition, delay: i * 0.06 }}
-              className={`flex flex-col rounded-[22px] p-7 ${i === 0 ? "bg-garnet text-cream" : "border border-ink/[0.09]"}`}
-            >
-              <span className={`text-[12px] uppercase tracking-[0.16em] ${i === 0 ? "text-cream/70" : "text-garnet"}`}>{st.when}</span>
-              <h3 className="mt-6 font-display text-[24px] leading-tight">{st.title}</h3>
-              <p className={`mt-3 text-[14px] leading-relaxed ${i === 0 ? "text-cream/80" : "text-ink/60"}`}>{st.text}</p>
+            <motion.li key={st.title} {...reveal} transition={{ ...reveal.transition, delay: i * 0.08 }} className="relative">
+              <span
+                className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full font-display text-[18px] ${
+                  i === 0 ? "bg-garnet text-cream" : "border border-ink/20 bg-cream"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <p className="mt-5 text-[12px] uppercase tracking-[0.16em] text-garnet">{st.when}</p>
+              <h3 className="mt-2 font-display text-[26px] leading-tight">{st.title}</h3>
+              <p className="mt-3 inline-block rounded-full bg-ink/[0.06] px-3 py-1 text-[12px] text-ink/70">Targets: {st.target}</p>
+              <ul className="mt-4 space-y-2">
+                {st.actions.map((ac) => (
+                  <li key={ac} className="flex items-start gap-2 text-[14px] leading-snug">
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-cream">
+                      <Check />
+                    </span>
+                    {ac}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-[12px] leading-snug text-ink/45">Tracked with: {st.tracked}</p>
             </motion.li>
           ))}
         </ol>
-        <h3 className="mt-16 font-display text-[28px]">And every day, six small changes in order of impact.</h3>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {recommendations.map((r, i) => (
-            <motion.div
-              key={r.title}
-              {...reveal}
-              transition={{ ...reveal.transition, delay: (i % 3) * 0.06 }}
-              className="flex flex-col rounded-[22px] border border-ink/[0.09] p-7"
-            >
-              <span className="text-[12px] uppercase tracking-[0.16em] text-garnet">{r.when}</span>
-              <h3 className="mt-6 font-display text-[24px] leading-tight">{r.title}</h3>
-              <p className="mt-3 text-[14px] leading-relaxed text-ink/60">{r.text}</p>
-            </motion.div>
-          ))}
+
+        <div className="mt-20 rounded-[28px] border border-ink/[0.09] p-8">
+          <h3 className="font-display text-[28px]">And every day, six small habits.</h3>
+          <ul className="mt-6 grid gap-x-10 gap-y-5 md:grid-cols-2">
+            {recommendations.map((r) => (
+              <li key={r.title} className="flex gap-4">
+                <span className="w-28 shrink-0 pt-1 text-[11px] uppercase tracking-[0.14em] text-garnet">{r.when}</span>
+                <div>
+                  <p className="text-[16px] font-medium">{r.title}</p>
+                  <p className="mt-1 text-[14px] leading-relaxed text-ink/60">{r.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -317,5 +372,32 @@ export default function Results() {
         <p className="max-w-lg text-[12px] text-ink/40">Phineas is a prevention tool, not a medical device. These results are not a diagnosis.</p>
       </footer>
     </main>
+  );
+}
+
+function ordinal(n: number) {
+  const t = n % 100;
+  if (t >= 11 && t <= 13) return "th";
+  return ["th", "st", "nd", "rd"][n % 10] ?? "th";
+}
+
+// Ten segments, filled up to the percentile.
+function Segments({ value, dark = false, small = false }: { value: number; dark?: boolean; small?: boolean }) {
+  const on = Math.round(value / 10);
+  return (
+    <div className={`flex gap-1 ${small ? "mt-3" : "mt-4"}`}>
+      {Array.from({ length: 10 }, (_, i) => (
+        <motion.span
+          key={i}
+          initial={{ opacity: 0.2 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ delay: i * 0.05 }}
+          className={`${small ? "h-[4px]" : "h-[5px]"} flex-1 rounded-full ${
+            i < on ? (dark ? "bg-cream" : "bg-garnet") : dark ? "bg-cream/15" : "bg-ink/10"
+          }`}
+        />
+      ))}
+    </div>
   );
 }

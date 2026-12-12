@@ -73,13 +73,20 @@ export const profileText =
   "You hold back impulses and change course easily: classic leader strengths. Your limit today isn’t capacity, it’s endurance: attention and working memory give way first when the day gets long.";
 
 // 3. Strengths and watch points.
-export const strengths = [
-  { title: "Self-control", text: "Top 16% on inhibition. You resist distractions and automatic answers better than most of your peers." },
-  { title: "Mental agility", text: "You switch between rules quickly, with very few errors after a change." },
+export interface Point {
+  title: string;
+  percentile: number;
+  text: string;
+}
+export const strengths: Point[] = [
+  { title: "Self-control", percentile: 84, text: "You resist distractions and automatic answers better than most of your peers." },
+  { title: "Mental agility", percentile: 71, text: "You switch between rules quickly, with very few errors after a change." },
+  { title: "Long-term memory", percentile: 63, text: "What you have properly stored stays there. Your memory is not fading." },
 ];
-export const watchPoints = [
-  { title: "Sustained attention", text: "Your reaction times become irregular after 4–5 minutes, a typical sign of fatigue rather than of ability." },
-  { title: "Working memory under load", text: "Accuracy drops sharply at the hardest level, where most peers hold steady." },
+export const watchPoints: Point[] = [
+  { title: "Sustained attention", percentile: 34, text: "Strong for 4 to 5 minutes, then your reaction times become irregular." },
+  { title: "Working memory under load", percentile: 42, text: "Fine at rest, saturates when several things arrive at once." },
+  { title: "Speed when tired", percentile: 45, text: "In the norm in the morning, slower late in the day after short nights." },
 ];
 
 // 4. Detailed results per test.
@@ -183,11 +190,42 @@ export const recommendations = [
 ];
 
 // 5b. Tailored path: the next weeks, built from what we can work on.
-export const tailoredPath = [
-  { when: "Weeks 1–2", title: "Sleep first", text: "Two more nights of 7 h a week. Your watch or a 30-second morning voice note tracks it." },
-  { when: "Weeks 3–4", title: "Attention that lasts", text: "5-minute focus games each morning, with longer blocks as your attention holds." },
-  { when: "Weeks 5–6", title: "Memory under load", text: "Encoding rituals between meetings and n-back training, 3 times a week." },
-  { when: "Month 6", title: "Your re-test", text: "Same battery, same conditions. We compare, and adjust the path." },
+export interface PlanStep {
+  when: string;
+  title: string;
+  target: string;
+  actions: string[];
+  tracked: string;
+}
+export const tailoredPath: PlanStep[] = [
+  {
+    when: "Weeks 1–2",
+    title: "Sleep first",
+    target: "Speed when tired",
+    actions: ["Two more nights of 7 h a week", "Last coffee before 2pm"],
+    tracked: "Your watch, or a 30-second morning voice note",
+  },
+  {
+    when: "Weeks 3–4",
+    title: "Attention that lasts",
+    target: "Sustained attention",
+    actions: ["5-minute focus game each morning", "One 90-minute deep work block a day"],
+    tracked: "Focus game scores in the app",
+  },
+  {
+    when: "Weeks 5–6",
+    title: "Memory under load",
+    target: "Working memory under load",
+    actions: ["5 minutes without a screen between meetings", "N-back training, 3 times a week"],
+    tracked: "N-back level, week after week",
+  },
+  {
+    when: "Month 6",
+    title: "Your re-test",
+    target: "All abilities",
+    actions: ["Same battery, same conditions", "We compare and adjust the plan"],
+    tracked: "Your new profile, next to this one",
+  },
 ];
 
 // 6. Subscription offer.
