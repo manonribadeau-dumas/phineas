@@ -20,6 +20,7 @@ import {
   testResults,
   watchPoints,
 } from "@/lib/config/results";
+import { brand } from "@/lib/config/mockdata";
 import { useStore } from "@/lib/store";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -295,7 +296,7 @@ export default function Results() {
       </section>
 
       <footer className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-6 py-14 text-center">
-        <p className="font-display text-[20px] italic text-ink/70">Une tête bien faite, bien entretenue.</p>
+        <p className="font-display text-[20px] italic text-ink/70">{brand.baseline}</p>
         <p className="max-w-lg text-[12px] text-ink/40">Phineas is a prevention tool, not a medical device. These results are not a diagnosis.</p>
       </footer>
     </main>

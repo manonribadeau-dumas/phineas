@@ -8,7 +8,7 @@ const gloock = Gloock({ weight: "400", subsets: ["latin"], variable: "--font-glo
 const poppins = Poppins({ weight: ["300", "400", "500", "600"], subsets: ["latin"], variable: "--font-poppins" });
 
 export const metadata: Metadata = {
-  title: "Phineas · Une tête bien faite, bien entretenue.",
+  title: "Phineas · Know your brain, and make the most of it.",
   description: "A personal cognitive check-up for leaders, built for prevention.",
   icons: { icon: "/logo.svg" },
 };
