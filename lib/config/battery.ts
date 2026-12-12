@@ -70,6 +70,13 @@ export const abilities: Ability[] = [
         minutes: 6,
         agentIntro: "Digits will appear one by one. Type them back in the same order. The sequence gets longer each time.",
       },
+      {
+        id: "words",
+        name: "Word list",
+        description: "Learn ten words, then recall as many as you can.",
+        minutes: 5,
+        agentIntro: "Ten words will appear for thirty seconds. Read them calmly. Then type all the ones you remember.",
+      },
     ],
   },
   {
@@ -165,6 +172,7 @@ export function recommendTests(answers: Answers): string[] {
   const picked = new Set<string>(["cpt", "nback", "reaction"]);
   if (domains.includes("attention")) picked.add("selective");
   if (domains.includes("memory")) picked.add("span");
+  if (domains.includes("memory") || peak) picked.add("words");
   if (domains.includes("organisation") || peak) picked.add("switching");
   if (anxious || peak) picked.add("stroop");
   if (domains.includes("slowness")) picked.add("symbols");

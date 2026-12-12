@@ -218,8 +218,74 @@ export function DigitSpanTest({ onDone }: { onDone: OnDone }) {
   );
 }
 
+/* ---------- Word list (learn, then recall) ---------- */
+const WORDS = ["lemon", "piano", "river", "candle", "horse", "coat", "storm", "fork", "garden", "suitcase"];
+const LEARN_S = 30;
+
+export function WordListTest({ onDone }: { onDone: OnDone }) {
+  const [phase, setPhase] = useState<"intro" | "learn" | "recall">("intro");
+  const [left, setLeft] = useState(LEARN_S);
+  const [txt, setTxt] = useState("");
+
+  useEffect(() => {
+    if (phase !== "learn") return;
+    const t = setTimeout(() => (left <= 1 ? setPhase("recall") : setLeft(left - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [phase, left]);
+
+  if (phase === "intro")
+    return (
+      <div className="flex h-full items-center justify-center">
+        <button onClick={() => setPhase("learn")} className={btn}>
+          Show the words ({LEARN_S} s)
+        </button>
+      </div>
+    );
+
+  if (phase === "learn")
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-6">
+        <div className="grid w-full max-w-md grid-cols-2 gap-3">
+          {WORDS.map((w) => (
+            <p key={w} className="rounded-[14px] border border-cream/15 py-3 text-center font-display text-[22px]">
+              {w}
+            </p>
+          ))}
+        </div>
+        <p className="text-[13px] text-cream/50">
+          {left} s ·{" "}
+          <button onClick={() => setPhase("recall")} className="underline underline-offset-4 hover:text-cream">
+            I’m ready
+          </button>
+        </p>
+      </div>
+    );
+
+  const submit = () => {
+    const said = new Set(txt.toLowerCase().split(/[\s,;]+/).filter(Boolean));
+    const n = WORDS.filter((w) => said.has(w)).length;
+    onDone(clamp(n * 10 - 5), `${n} words out of 10`);
+  };
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-4">
+      <p className="text-[14px] text-cream/60">Type every word you remember, separated by spaces.</p>
+      <textarea
+        autoFocus
+        value={txt}
+        onChange={(e) => setTxt(e.target.value)}
+        rows={3}
+        className="w-full max-w-md rounded-[14px] border border-cream/15 bg-transparent p-4 text-[16px] outline-none focus:border-cream/50"
+      />
+      <button onClick={submit} className={btn}>
+        Done
+      </button>
+    </div>
+  );
+}
+
 export const REAL_TESTS: Record<string, (p: { onDone: OnDone }) => React.ReactElement> = {
   reaction: ReactionTest,
   stroop: StroopTest,
   span: DigitSpanTest,
+  words: WordListTest,
 };

@@ -12,7 +12,7 @@ export const agent = {
   betweenTests: ["Nicely done. Take a breath.", "Good. Let's keep going.", "That's one more. You're doing well."],
   closing: [
     "That's everything. Thank you for your focus.",
-    "I'm putting your results together. You'll get your profile and your first recommendations within 48 hours.",
+    "I'm putting your results together now. It only takes a few seconds.",
   ],
   // Compressed duration of each test in the demo, in seconds.
   demoTestSeconds: 6,
