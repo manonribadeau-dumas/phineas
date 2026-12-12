@@ -107,7 +107,7 @@ export default function Home() {
                     <span>
                       <span className={`block text-[17px] transition-colors ${on ? "text-ink/40 line-through decoration-ink/30" : ""}`}>{a.title}</span>
                       <span className="mt-0.5 block text-[12px] text-ink/45">
-                        {abilityName(a.ability)} · +{a.points} pts
+                        {a.source} · {abilityName(a.ability)} · +{a.points} pts
                       </span>
                     </span>
                     <motion.svg

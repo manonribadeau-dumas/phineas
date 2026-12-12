@@ -34,9 +34,12 @@ export const integrations: Integration[] = [
 ];
 
 // ---------- Daily actions (max 3 a day) ----------
+// Each one is sent as a notification: one concrete thing to do, and why,
+// tied to the person's calendar, wearables or check-up profile.
 export interface DailyAction {
   id: string;
   title: string;
+  source: string; // what triggered it, shown under the title
   ability: string; // ability id from battery.ts, or "lifestyle"
   why: string; // shown when the person opens the action
   effect: string; // short measurable effect
@@ -44,78 +47,40 @@ export interface DailyAction {
   href?: string; // optional link (e.g. a game)
 }
 
+// Demo persona: Thomas. Edit these three to change today's tips.
 export const actionPool: DailyAction[] = [
   {
-    id: "sport_week",
-    title: "Plan a workout this week",
+    id: "meetings_afternoon",
+    title: "Reorganise next week's meetings",
+    source: "From your calendar",
     ability: "attention",
-    why: "Cardio increases blood flow to the prefrontal cortex. Two sessions a week are linked to better sustained attention within a month.",
-    effect: "+ attention, better sleep",
+    why: "You've booked your meetings on your best hours for focus, which is likely to hurt your productivity. Move them to the afternoon so your mornings stay free for focused work.",
+    effect: "+ protected focus time",
     points: 20,
   },
   {
-    id: "read_focus",
-    title: "Read one article without interruption",
+    id: "sleep_midnight",
+    title: "Be asleep before midnight tonight",
+    source: "Conference tomorrow",
+    ability: "working_memory",
+    why: "You have a conference tomorrow where you'll meet a lot of people. To remember your conversations and everyone's names, make sure you're really asleep before midnight tonight.",
+    effect: "+ memory for names and conversations",
+    points: 20,
+  },
+  {
+    id: "read_50",
+    title: "Read 50 pages of a book without stopping",
+    source: "From your check-up",
     ability: "attention",
-    why: "Your attention drops after 4–5 minutes. Reading 15 minutes in one go, phone away, trains exactly that endurance.",
+    why: "To train your ability to stay focused on long tasks without getting distracted.",
     effect: "+ sustained attention",
     points: 15,
   },
-  {
-    id: "train_flex",
-    title: "Train your flexibility (4 min)",
-    ability: "flexibility",
-    why: "A short switching game keeps your strongest asset sharp, and warms you up before a dense afternoon.",
-    effect: "+ cognitive flexibility",
-    points: 15,
-    href: "/train/switch",
-  },
-  {
-    id: "names",
-    title: "Write down 3 names after your next meeting",
-    ability: "working_memory",
-    why: "Names get lost because they’re never encoded. Writing them down within 5 minutes moves them to long-term memory.",
-    effect: "+ memory under load",
-    points: 10,
-  },
-  {
-    id: "coffee",
-    title: "Last coffee before 2pm",
-    ability: "lifestyle",
-    why: "Caffeine stays 5 to 6 hours in your system. Moving it earlier protects tonight’s deep sleep, and tomorrow’s focus.",
-    effect: "+ sleep quality",
-    points: 10,
-  },
-  {
-    id: "walk",
-    title: "Take a 1:1 call walking",
-    ability: "lifestyle",
-    why: "Light movement restores attention better than a coffee, especially in the late afternoon dip.",
-    effect: "+ afternoon energy",
-    points: 10,
-  },
-  {
-    id: "nback",
-    title: "Play 2-Back once (3 min)",
-    ability: "working_memory",
-    why: "Your working memory saturates under load. Short, regular training at the edge of your level is what moves it.",
-    effect: "+ working memory",
-    points: 15,
-    href: "/train/nback",
-  },
 ];
 
-// Picks 3 actions for a date: the same 3 all day, different each day.
-export function actionsFor(dateKey: string): DailyAction[] {
-  const seed = dateKey.split("-").reduce((s, n) => s * 31 + Number(n), 7);
-  const pool = [...actionPool];
-  const out: DailyAction[] = [];
-  let x = seed;
-  while (out.length < 3) {
-    x = (x * 1103515245 + 12345) % 2147483648;
-    out.push(pool.splice(x % pool.length, 1)[0]);
-  }
-  return out;
+// Today's 3 actions. In the demo they are always Thomas's three.
+export function actionsFor(_dateKey: string): DailyAction[] {
+  return actionPool.slice(0, 3);
 }
 
 // ---------- Journal ----------
