@@ -18,6 +18,7 @@ export default function Landing() {
   const goal = useStore((s) => s.goal);
   const setGoal = useStore((s) => s.setGoal);
   const onboarded = useTrack((t) => t.onboarded);
+  const user = useStore((s) => s.user);
   const resume = resumeTarget({ ...useStore(), onboarded });
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -40,13 +41,14 @@ export default function Landing() {
           <a href="#trust" className="hidden hover:text-ink md:inline">
             Privacy
           </a>
-          <Link href={resume ? (onboarded ? "/home" : "/space") : "/auth"} className="text-ink hover:text-garnet">
-            {resume ? (onboarded ? "My app" : "My space") : "Sign in"}
+          <Link href={user && resume ? resume.href : "/auth"} className="text-ink hover:text-garnet">
+            Sign in
           </Link>
         </div>
       </nav>
 
-      {resume && (
+      {/* Members go through Sign in; the banner is for a check-up still in progress. */}
+      {resume && !onboarded && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-6xl px-6 md:px-10">
           <Link
             href={resume.href}

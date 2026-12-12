@@ -25,6 +25,7 @@ interface State {
 
   setGoal: (g: string) => void;
   signIn: (u: User) => void;
+  signOut: () => void;
   setAnswer: (id: string, v: AnswerValue) => void;
   setAnswers: (a: Answers) => void;
   setQIndex: (i: number) => void;
@@ -61,6 +62,7 @@ export const useStore = create<State>()(
       ...initial,
       setGoal: (goal) => set({ goal }),
       signIn: (user) => set({ user }),
+      signOut: () => set({ user: null }),
       setAnswer: (id, v) => set((s) => ({ answers: { ...s.answers, [id]: v } })),
       setAnswers: (answers) => set({ answers }),
       setQIndex: (qIndex) => set({ qIndex }),
