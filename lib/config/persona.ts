@@ -24,31 +24,53 @@ import type { Answers } from "../types";
 
 type Rule = (a: Answers) => string | null;
 
-const rules: Rule[] = [
-  (a) => (a.hours === "more_than_60" || a.hours === "50_to_60" ? "Long working weeks" : null),
-  (a) => (a.meetings === "6_to_8" || a.meetings === "9_or_more" ? "Back-to-back meetings" : null),
-  (a) => (a.travel === "every_week" || a.travel === "i_live_on_planes" ? "Frequent travel" : null),
-  (a) =>
-    a.sleep_hours === "less_than_5_h" || a.sleep_hours === "5_to_6_h"
-      ? "Short nights"
-      : typeof a.sleep_quality === "number" && a.sleep_quality <= 2
-        ? "Sleep that doesn't restore"
-        : null,
-  (a) => (typeof a.stress_level === "number" && a.stress_level >= 4 ? "High stress lately" : null),
-  (a) => (a.caffeine === "5_or_more" ? "Running on caffeine" : null),
-  (a) => (a.energy_dip && a.energy_dip !== "it_stays_steady" ? `Energy drops ${labelDip(a.energy_dip as string)}` : null),
-  (a) => (typeof a.memory === "number" && a.memory <= 3 ? "Names and details slip away" : null),
-  (a) => (typeof a.focus === "number" && a.focus <= 3 ? "Focus is harder to hold" : null),
-  (a) => (a.screen_hours === "more_than_12" || a.screen_hours === "10_to_12" ? "Very long screen days" : null),
-  (a) => (a.sport === "4_times_or_more" || a.sport === "2_to_3_times_a_week" ? "Active, a real asset" : null),
-];
+const has = (a: Answers, id: string, v: string) => Array.isArray(a[id]) && (a[id] as string[]).includes(v);
+const often = (a: Answers, id: string) => a[id] === "more_than_half_the_days" || a[id] === "nearly_every_day";
 
-function labelDip(v: string): string {
-  return (
-    { mid_morning: "mid-morning", right_after_lunch: "after lunch", late_afternoon: "late afternoon", evening: "in the evening" }[v] ?? ""
-  );
-}
+const rules: Rule[] = [
+  (a) => (a.goal_type === "i_have_a_difficulty_i_want_to_understand" ? null : "Here to optimise, no complaint"),
+  (a) => (has(a, "diff_domain", "attention") ? "Attention is harder to hold" : null),
+  (a) => (has(a, "diff_domain", "memory") ? "Memory slips lately" : null),
+  (a) => (has(a, "diff_domain", "slowness") ? "Feeling slower than before" : null),
+  (a) => (has(a, "diff_domain", "organisation") ? "Organisation takes more effort" : null),
+  (a) => (often(a, "phq9_3") ? "Sleep that doesn't restore" : null),
+  (a) => (often(a, "phq9_4") ? "Low energy most days" : null),
+  (a) => (typeof a.anxiety === "number" && a.anxiety >= 5 ? "Anxious today" : null),
+  (a) => (has(a, "food", "caffeine") ? "Caffeine in the last 4 hours" : null),
+  (a) => (a.diff_work === "yes_clearly" ? "It shows at work" : null),
+];
 
 export function buildInsights(answers: Answers): string[] {
   return rules.map((r) => r(answers)).filter((x): x is string => Boolean(x)).slice(0, 6);
+}
+
+const domainWords: Record<string, string> = {
+  attention: "attention",
+  memory: "memory",
+  slowness: "speed",
+  organisation: "organisation",
+};
+const sinceWords: Record<string, string> = {
+  less_than_3_months: "for a few weeks",
+  "3_to_12_months": "for several months",
+  more_than_a_year: "for more than a year",
+};
+const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const oft = (a: Answers, id: string) => a[id] === "more_than_half_the_days" || a[id] === "nearly_every_day";
+
+/** "What we understood": one short paragraph, what the person wants and what they need. */
+export function buildSummary(a: Answers): string {
+  const name = typeof a.first_name === "string" && a.first_name.trim() ? `${a.first_name.trim()}, you` : "You";
+  const domains = (Array.isArray(a.diff_domain) ? a.diff_domain : []).map((d) => domainWords[d]).filter(Boolean);
+  const context: string[] = [];
+  if (oft(a, "phq9_3")) context.push("short nights");
+  if (oft(a, "phq9_4")) context.push("low energy");
+  if (typeof a.anxiety === "number" && a.anxiety >= 5) context.push("high anxiety");
+  const load = context.length ? `, with ${list(context)} in the background` : "";
+
+  if (a.goal_type === "i_have_a_difficulty_i_want_to_understand" && domains.length) {
+    const since = sinceWords[a.diff_since as string] ?? "lately";
+    return `${name} want to understand why your ${list(domains)} ${domains.length > 1 ? "have" : "has"} slipped ${since}${load}.`;
+  }
+  return `${name} want to get the best out of your mind${load}.`;
 }

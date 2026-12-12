@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { useTrack } from "@/lib/trackStore";
 import { demoAnswers, demoGoal } from "@/lib/config/mockdata";
-import { questions } from "@/lib/config/questionnaire";
+import { questionPages } from "@/lib/config/questionnaire";
 import type { ForcedOutcome } from "@/lib/types";
 
 const jumps: [string, string][] = [
@@ -38,7 +38,7 @@ export default function DemoPanel() {
     if (!s.goal) s.setGoal(demoGoal);
     if (!s.user) s.signIn({ email: "alex.martin@example.com", provider: "email" });
     s.setAnswers(demoAnswers);
-    s.setQIndex(questions.length - 1);
+    s.setQIndex(questionPages(demoAnswers).length - 1);
   };
 
   const opts: [ForcedOutcome, string][] = [

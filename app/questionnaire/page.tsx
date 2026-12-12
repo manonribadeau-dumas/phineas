@@ -2,82 +2,95 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import FlowHeader from "@/components/FlowHeader";
 import { Arrow, Button, Check } from "@/components/ui";
-import { blocks, questions, type BlockId, type Question } from "@/lib/config/questionnaire";
+import { blockIntros, blocks, questionPages, type Question } from "@/lib/config/questionnaire";
 import { useStore } from "@/lib/store";
 import type { AnswerValue } from "@/lib/types";
 
-const blockOrder = Object.keys(blocks) as BlockId[];
 const ease = [0.22, 1, 0.36, 1] as const;
 
+// One page per block: every question of the block is on the same page.
 export default function Questionnaire() {
   const router = useRouter();
   const { answers, setAnswer, qIndex, setQIndex } = useStore();
   const [dir, setDir] = useState(1);
-  const idx = Math.min(qIndex, questions.length - 1);
-  const q = questions[idx];
-  const value = answers[q.id];
+  const pages = questionPages(answers);
+  const idx = Math.min(qIndex, pages.length - 1);
+  const page = pages[idx];
+  const intro = blockIntros[page.block];
+  const remaining = page.questions.filter((q) => !q.optional && !isAnswered(q, answers[q.id])).length;
+  const last = idx >= pages.length - 1;
 
   const next = () => {
+    if (remaining) return;
     setDir(1);
-    if (idx >= questions.length - 1) router.push("/analysis");
+    window.scrollTo({ top: 0 });
+    if (last) router.push("/auth");
     else setQIndex(idx + 1);
   };
   const back = () => {
     setDir(-1);
-    if (idx === 0) router.push("/welcome");
+    window.scrollTo({ top: 0 });
+    if (idx === 0) router.push("/");
     else setQIndex(idx - 1);
   };
 
-  const answered = isAnswered(q, value);
-  const blockNo = blockOrder.indexOf(q.block) + 1;
-
   return (
     <main className="min-h-screen">
-      <FlowHeader step={2} within={idx / questions.length} />
+      <FlowHeader step={2} within={idx / pages.length} />
 
-      <section className="mx-auto flex min-h-screen max-w-3xl flex-col px-6 pb-16 pt-32">
+      <section className="mx-auto flex min-h-screen max-w-3xl flex-col px-6 pt-32">
         <div className="flex items-center justify-between text-[13px] text-ink/45">
           <button onClick={back} className="flex items-center gap-2 hover:text-ink">
             <Arrow className="rotate-180" /> Back
           </button>
-          <span>
-            {blocks[q.block]} · {blockNo}/{blockOrder.length}
-          </span>
+          <span>{blocks[page.block]}</span>
           <span className="tabular-nums">
-            {idx + 1} / {questions.length}
+            {idx + 1} / {pages.length}
           </span>
         </div>
 
-        <div className="relative flex flex-1 items-center py-12">
-          <AnimatePresence mode="wait" custom={dir}>
-            <motion.div
-              key={q.id}
-              custom={dir}
-              initial={{ opacity: 0, y: dir * 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: dir * -24 }}
-              transition={{ duration: 0.45, ease }}
-              className="w-full"
-            >
-              <h1 className="font-display text-[36px] leading-[1.1] tracking-[-0.01em] md:text-[52px]">{q.title}</h1>
-              {q.subtitle && <p className="mt-4 text-[16px] text-ink/50">{q.subtitle}</p>}
-              <div className="mt-10">
-                <Field q={q} value={value} onChange={(v) => setAnswer(q.id, v)} onAutoNext={next} />
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
+        <AnimatePresence mode="wait" custom={dir}>
+          <motion.div
+            key={page.block}
+            custom={dir}
+            initial={{ opacity: 0, y: dir * 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: dir * -24 }}
+            transition={{ duration: 0.45, ease }}
+            className="w-full flex-1 py-12"
+          >
+            <h1 className="font-display text-[40px] leading-[1.08] tracking-[-0.01em] md:text-[56px]">{intro.title}</h1>
+            {intro.text && <p className="mt-4 max-w-2xl text-[17px] text-ink/55">{intro.text}</p>}
 
-        <div className="flex items-center justify-between">
-          <span className="text-[13px] text-ink/40">{q.type === "text" || q.type === "multi" ? "Press Enter ↵ to continue" : ""}</span>
-          {(q.type === "multi" || q.type === "text" || answered) && (
-            <Button onClick={next} disabled={!answered && !q.optional}>
-              {idx === questions.length - 1 ? "Finish" : !answered && q.optional ? "Skip" : "Continue"} <Arrow />
-            </Button>
-          )}
+            <div className="mt-12 space-y-14">
+              {page.questions.map((q, n) => (
+                <motion.div key={q.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }}>
+                  <div className="flex gap-4">
+                    <span className="mt-2 text-[13px] tabular-nums text-garnet">{String(n + 1).padStart(2, "0")}</span>
+                    <div className="flex-1">
+                      <h2 className="font-display text-[24px] leading-[1.2] md:text-[30px]">{q.title}</h2>
+                      {q.subtitle && <p className="mt-2 text-[15px] text-ink/50">{q.subtitle}</p>}
+                      <div className="mt-6">
+                        <Field q={q} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} />
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+
+        <div className="sticky bottom-0 -mx-6 flex items-center justify-between border-t border-ink/[0.06] bg-cream/90 px-6 py-4 backdrop-blur-md">
+          <span className="text-[13px] text-ink/40">
+            {remaining ? `${remaining} answer${remaining > 1 ? "s" : ""} left on this page` : "All set"}
+          </span>
+          <Button onClick={next} disabled={remaining > 0}>
+            {last ? "Finish" : "Continue"} <Arrow />
+          </Button>
         </div>
       </section>
     </main>
@@ -91,42 +104,10 @@ function isAnswered(q: Question, v: AnswerValue | undefined) {
   return true;
 }
 
-function Field({
-  q,
-  value,
-  onChange,
-  onAutoNext,
-}: {
-  q: Question;
-  value: AnswerValue | undefined;
-  onChange: (v: AnswerValue) => void;
-  onAutoNext: () => void;
-}) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const auto = () => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(onAutoNext, 320);
-  };
-
-  useEffect(() => {
-    if (q.type === "text") ref.current?.focus();
-    if (q.type !== "multi" && q.type !== "text") return;
-    const h = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey && (q.type === "multi" || document.activeElement === ref.current)) {
-        e.preventDefault();
-        const ok = Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.trim();
-        if (ok || q.optional) onAutoNext();
-      }
-    };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [q, value, onAutoNext]);
-
+function Field({ q, value, onChange }: { q: Question; value: AnswerValue | undefined; onChange: (v: AnswerValue) => void }) {
   if (q.type === "single")
     return (
-      <div className="grid gap-2.5">
+      <div className={`grid gap-2.5 ${{ 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-2" }[q.options!.length] ?? ""}`}>
         {q.options!.map((o, i) => {
           const on = value === o.value;
           return (
@@ -135,16 +116,13 @@ function Field({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.05 + i * 0.04, duration: 0.35 }}
-              onClick={() => {
-                onChange(o.value);
-                auto();
-              }}
-              className={`flex items-center justify-between rounded-[18px] border px-6 py-4 text-left text-[17px] transition-colors ${
+              onClick={() => onChange(o.value)}
+              className={`flex items-center justify-between gap-3 rounded-[16px] border px-5 py-3.5 text-left text-[16px] transition-colors ${
                 on ? "border-ink bg-ink text-cream" : "border-ink/10 hover:border-ink/35"
               }`}
             >
               {o.label}
-              <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${on ? "border-garnet bg-garnet" : "border-ink/20"}`}>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? "border-garnet bg-garnet" : "border-ink/20"}`}>
                 {on && <span className="h-1.5 w-1.5 rounded-full bg-cream" />}
               </span>
             </motion.button>
@@ -159,7 +137,7 @@ function Field({
       <div className="grid gap-2.5 sm:grid-cols-2">
         {q.options!.map((o, i) => {
           const on = arr.includes(o.value);
-          const exclusive = o.value === "none" || o.value.startsWith("none_") || o.value === "not_much_honestly";
+          const exclusive = o.value === "none" || o.value.startsWith("none_");
           return (
             <motion.button
               key={o.value}
@@ -169,13 +147,9 @@ function Field({
               onClick={() => {
                 if (on) onChange(arr.filter((x) => x !== o.value));
                 else if (exclusive) onChange([o.value]);
-                else
-                  onChange([
-                    ...arr.filter((x) => x !== "none" && !x.startsWith("none_") && x !== "not_much_honestly"),
-                    o.value,
-                  ]);
+                else onChange([...arr.filter((x) => x !== "none" && !x.startsWith("none_")), o.value]);
               }}
-              className={`flex items-center gap-4 rounded-[18px] border px-5 py-4 text-left text-[16px] transition-colors ${
+              className={`flex items-center gap-4 rounded-[16px] border px-5 py-3.5 text-left text-[16px] transition-colors ${
                 on ? "border-ink bg-ink text-cream" : "border-ink/10 hover:border-ink/35"
               }`}
             >
@@ -191,19 +165,17 @@ function Field({
   }
 
   if (q.type === "scale") {
+    const max = q.scale?.max ?? 5;
     return (
       <div>
-        <div className="grid grid-cols-5 gap-3">
-          {[1, 2, 3, 4, 5].map((n) => {
+        <div className="grid gap-2 md:gap-3" style={{ gridTemplateColumns: `repeat(${max}, minmax(0, 1fr))` }}>
+          {Array.from({ length: max }, (_, k) => k + 1).map((n) => {
             const on = value === n;
             return (
               <button
                 key={n}
-                onClick={() => {
-                  onChange(n);
-                  auto();
-                }}
-                className={`aspect-square max-h-28 rounded-[22px] border font-display text-[34px] transition-all ${
+                onClick={() => onChange(n)}
+                className={`aspect-square max-h-24 rounded-[16px] border font-display text-[22px] transition-all md:rounded-[20px] md:text-[30px] ${
                   on ? "scale-[1.03] border-garnet bg-garnet text-cream" : "border-ink/10 hover:border-ink/35"
                 }`}
               >
@@ -212,7 +184,7 @@ function Field({
             );
           })}
         </div>
-        <div className="mt-4 flex justify-between text-[13px] text-ink/45">
+        <div className="mt-3 flex justify-between text-[13px] text-ink/45">
           <span>{q.scale?.minLabel}</span>
           <span>{q.scale?.maxLabel}</span>
         </div>
@@ -220,14 +192,14 @@ function Field({
     );
   }
 
+  const short = q.id === "age" || q.id.endsWith("name");
   return (
     <textarea
-      ref={ref}
       value={typeof value === "string" ? value : ""}
       onChange={(e) => onChange(e.target.value)}
-      rows={4}
+      rows={short ? 1 : 3}
       placeholder={q.placeholder}
-      className="w-full resize-none rounded-[22px] border border-ink/10 bg-white/60 p-6 text-[19px] font-light leading-relaxed placeholder:text-ink/30 focus:border-ink/30"
+      className="w-full resize-none rounded-[16px] border border-ink/10 bg-white/60 px-6 py-4 text-[18px] font-light leading-relaxed placeholder:text-ink/30 focus:border-ink/30"
     />
   );
 }
