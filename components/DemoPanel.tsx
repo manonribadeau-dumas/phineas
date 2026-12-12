@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
+import { useTrack } from "@/lib/trackStore";
 import { demoAnswers, demoGoal } from "@/lib/config/mockdata";
 import { questions } from "@/lib/config/questionnaire";
 import type { ForcedOutcome } from "@/lib/types";
@@ -20,12 +21,18 @@ const jumps: [string, string][] = [
   ["Done", "/done"],
   ["My space", "/space"],
   ["Results", "/results"],
+  ["App onboarding", "/onboarding"],
+  ["App home", "/home"],
+  ["Journal", "/journal"],
+  ["Train", "/train"],
+  ["Profile", "/profile"],
 ];
 
 // Presenter-only panel: force the medical outcome, autofill, jump between screens.
 export default function DemoPanel() {
   const router = useRouter();
   const s = useStore();
+  const resetTrack = useTrack((t) => t.resetTrack);
 
   const fill = () => {
     if (!s.goal) s.setGoal(demoGoal);
@@ -41,7 +48,7 @@ export default function DemoPanel() {
   ];
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end font-sans">
+    <div className="fixed bottom-24 right-5 z-50 md:bottom-5 flex flex-col items-end font-sans">
       <AnimatePresence>
         {s.demoOpen && (
           <motion.div
@@ -110,6 +117,7 @@ export default function DemoPanel() {
             <button
               onClick={() => {
                 s.reset();
+                resetTrack();
                 s.setDemoOpen(true);
                 router.push("/");
               }}

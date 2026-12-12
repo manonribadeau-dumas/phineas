@@ -9,6 +9,7 @@ import { Arrow, Eyebrow } from "@/components/ui";
 import { brand, landing } from "@/lib/config/mockdata";
 import { useStore } from "@/lib/store";
 import { resumeTarget } from "@/lib/progress";
+import { useTrack } from "@/lib/trackStore";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -16,7 +17,8 @@ export default function Landing() {
   const router = useRouter();
   const goal = useStore((s) => s.goal);
   const setGoal = useStore((s) => s.setGoal);
-  const resume = resumeTarget(useStore());
+  const onboarded = useTrack((t) => t.onboarded);
+  const resume = resumeTarget({ ...useStore(), onboarded });
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const submit = () => {
@@ -38,8 +40,8 @@ export default function Landing() {
           <a href="#trust" className="hidden hover:text-ink md:inline">
             Privacy
           </a>
-          <Link href={resume ? "/space" : "/auth"} className="text-ink hover:text-garnet">
-            {resume ? "My space" : "Sign in"}
+          <Link href={resume ? (onboarded ? "/home" : "/space") : "/auth"} className="text-ink hover:text-garnet">
+            {resume ? (onboarded ? "My app" : "My space") : "Sign in"}
           </Link>
         </div>
       </nav>

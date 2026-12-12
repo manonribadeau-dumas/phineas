@@ -9,9 +9,11 @@ import { Arrow, Button, Check, Eyebrow } from "@/components/ui";
 import { formatMinutes, totalMinutes, totalPrice } from "@/lib/config/battery";
 import { upcomingSlots } from "@/lib/config/mockdata";
 import { useStore } from "@/lib/store";
+import { useTrack } from "@/lib/trackStore";
 
 export default function Booking() {
   const router = useRouter();
+  const { member, retest, setRetest } = useTrack();
   const { selectedTests, addOns, slot, setSlot } = useStore();
   const slots = useMemo(() => upcomingSlots(), []);
   const [day, setDay] = useState(slots[0].id);
@@ -22,6 +24,7 @@ export default function Booking() {
   const confirm = () => {
     if (!time) return;
     setSlot({ day: current.day, date: current.date, time });
+    if (retest === "planning") setRetest("booked");
     setConfirmed(true);
   };
 
@@ -114,6 +117,11 @@ export default function Booking() {
                 <Button kind="ghost" className="h-14" onClick={() => setConfirmed(false)}>
                   Change
                 </Button>
+                {member && (
+                  <Button kind="ghost" className="h-14" onClick={() => router.push("/profile")}>
+                    Back to my app
+                  </Button>
+                )}
               </div>
             </motion.div>
           )}
