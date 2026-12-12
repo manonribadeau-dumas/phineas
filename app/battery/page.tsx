@@ -8,6 +8,7 @@ import { Arrow, Button, Eyebrow } from "@/components/ui";
 import { abilities, basePrice, domainToAbility, formatMinutes, recommendTests, totalMinutes } from "@/lib/config/battery";
 import { buildSummary } from "@/lib/config/persona";
 import { useStore } from "@/lib/store";
+import { useTrack } from "@/lib/trackStore";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -18,6 +19,9 @@ export default function Battery() {
   const tests = recommendTests(answers);
   const mentioned = new Set((Array.isArray(answers.diff_domain) ? answers.diff_domain : []).map((d) => domainToAbility[d]));
   const minutes = totalMinutes(tests, []);
+  // A member's 6-month re-test is included in the membership (Manon, 12/12).
+  const { member, retest } = useTrack();
+  const included = member && Boolean(retest);
 
   useEffect(() => {
     setSelectedTests(recommendTests(answers));
@@ -29,7 +33,7 @@ export default function Battery() {
 
       {/* What we understood */}
       <section className="mx-auto max-w-6xl px-6 pb-16 pt-36 md:px-10">
-        <Eyebrow>What we understood</Eyebrow>
+        <Eyebrow>{included ? "Your 6-month re-test" : "What we understood"}</Eyebrow>
         <motion.p
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -88,7 +92,7 @@ export default function Battery() {
             <p className="text-[12px] uppercase tracking-[0.16em] text-cream/60">Your session</p>
             <p className="mt-4 font-display text-[52px] leading-none">{formatMinutes(minutes)}</p>
             <p className="mt-3 text-[14px] text-cream/75">
-              {tests.length} tests by live video with Phineas, our AI guide · €{basePrice}
+              {tests.length} tests by live video with Phineas, our AI guide · {included ? "Included" : `€${basePrice}`}
             </p>
             <Button kind="light" className="mt-auto w-full" onClick={() => router.push("/booking")}>
               Choose a time slot <Arrow />

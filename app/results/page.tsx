@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTrack } from "@/lib/trackStore";
 import Logo, { LogoMark } from "@/components/Logo";
 import Radar from "@/components/Radar";
 import { Arrow, Button, Check, Eyebrow } from "@/components/ui";
@@ -32,8 +33,9 @@ const reveal = {
 };
 
 export default function Results() {
-  const { goal, selectedTests, answers, user } = useStore();
-  const [trial, setTrial] = useState(false);
+  const { goal, selectedTests, answers } = useStore();
+  const router = useRouter();
+  const { member, onboarded, join } = useTrack();
   const answer = answerFor(goal);
   const tested = selectedTests.length ? selectedTests : recommendTests(answers);
   const shortName: Record<string, string> = {
@@ -56,7 +58,7 @@ export default function Results() {
             <a href="#profile" className="hover:text-ink">Profile</a>
             <a href="#details" className="hover:text-ink">Details</a>
             <a href="#daily" className="hover:text-ink">Daily</a>
-            <Link href="/space" className="text-ink">My space</Link>
+            <Link href={member ? "/home" : "/space"} className="text-ink">{member ? "My app" : "My space"}</Link>
           </div>
         </div>
       </nav>
@@ -279,16 +281,14 @@ export default function Results() {
                 </li>
               ))}
             </ul>
-            <Button className="mt-8 w-full" onClick={() => setTrial(true)} disabled={trial}>
-              {trial ? (
-                <>
-                  <Check /> Trial started{user?.email ? `, see you soon` : ""}
-                </>
-              ) : (
-                <>
-                  {membership.cta} <Arrow />
-                </>
-              )}
+            <Button
+              className="mt-8 w-full"
+              onClick={() => {
+                join();
+                router.push(onboarded ? "/home" : "/onboarding");
+              }}
+            >
+              {member ? "Open my Phineas app" : membership.cta} <Arrow />
             </Button>
             <p className="mt-3 text-center text-[12px] text-ink/45">Cancel anytime. Your data stays yours.</p>
           </motion.div>
